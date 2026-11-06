@@ -1,0 +1,59 @@
+import { WEEKDAYS } from '../constants'
+import { addDays, parseISODate, toISODate } from './dates'
+
+// Funções puras para hábitos / tarefas recorrentes.
+//
+// Modelo de uma tarefa:
+// - recurrence: 'once' | 'daily' | 'weekly'  (tarefas antigas sem o campo = 'once')
+// - days:        [0..6] dias da semana (só para 'weekly')
+// - completed:   usado pelas tarefas de "uma vez"
+// - completions: { 'YYYY-MM-DD': true } usado pelos hábitos (um check por dia)
+
+export const getRecurrence = (task) => task.recurrence ?? 'once'
+
+/** A tarefa deve aparecer no dia informado? */
+export function isTaskScheduled(task, iso) {
+  const recurrence = getRecurrence(task)
+  if (recurrence === 'weekly') return task.days.includes(parseISODate(iso).getDay())
+  return true // 'once' e 'daily' aparecem sempre
+}
+
+/** A tarefa está concluída no dia informado? */
+export function isTaskDone(task, iso) {
+  return getRecurrence(task) === 'once' ? task.completed : Boolean(task.completions?.[iso])
+}
+
+/** Texto curto que descreve a repetição. Ex.: "Todo dia", "Seg, Qua, Sex". */
+export function describeSchedule(task) {
+  const recurrence = getRecurrence(task)
+  if (recurrence === 'daily') return 'Todo dia'
+  if (recurrence === 'weekly') {
+    return WEEKDAYS.filter((d) => task.days.includes(d.value)).map((d) => d.label).join(', ')
+  }
+  return ''
+}
+
+/**
+ * Sequência (streak) de dias seguidos em que o hábito foi cumprido.
+ * Só conta os dias em que o hábito estava programado, e se hoje ainda
+ * não foi marcado a sequência não "quebra" — ela só quebra se ontem falhou.
+ */
+export function getStreak(task, todayISO) {
+  if (getRecurrence(task) === 'once') return 0
+
+  const createdISO = toISODate(new Date(task.createdAt))
+  let streak = 0
+  let cursor = parseISODate(todayISO)
+
+  for (let i = 0; i < 365; i++) {
+    const iso = toISODate(cursor)
+    if (iso < createdISO) break
+
+    if (isTaskScheduled(task, iso)) {
+      if (task.completions?.[iso]) streak++
+      else if (iso !== todayISO) break
+    }
+    cursor = addDays(cursor, -1)
+  }
+  return streak
+}
