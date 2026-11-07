@@ -24,11 +24,11 @@ export const useFinanceStore = create(
       transactions: [],
 
       /** Registra um novo lançamento. O valor é sempre salvo como número positivo. */
-      addTransaction: ({ type, amount, category, date, description, recurrence = 'once', installments = 1 }) =>
+      addTransaction: ({ id, type, amount, category, date, description = '', recurrence = 'once', installments = 1 }) =>
         set((state) => ({
           transactions: [
             {
-              id: crypto.randomUUID(),
+              id: id ?? crypto.randomUUID(),
               type,
               amount: Math.abs(Number(amount)),
               category,

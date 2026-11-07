@@ -16,12 +16,12 @@ export default function TaskItem({ task, done, streak, onToggle, onDelete }) {
   const isHabit = getRecurrence(task) !== 'once'
 
   return (
-    <li className="group flex items-center gap-3 rounded-lg px-2 py-2 hover:bg-slate-50 dark:hover:bg-slate-800/60">
+    <li className="group flex items-center gap-3 rounded-xl px-2 py-2.5 transition hover:bg-slate-50 dark:hover:bg-slate-800/60">
       <input
         type="checkbox"
         checked={done}
         onChange={() => onToggle(task.id)}
-        className="h-4 w-4 cursor-pointer accent-indigo-600"
+        className="h-5 w-5 cursor-pointer rounded accent-indigo-600"
         aria-label={`Concluir "${task.title}"`}
       />
 
@@ -41,7 +41,7 @@ export default function TaskItem({ task, done, streak, onToggle, onDelete }) {
 
       <button
         onClick={() => onDelete(task.id)}
-        className="text-slate-400 opacity-0 transition hover:text-red-500 focus:opacity-100 group-hover:opacity-100"
+        className="delete-btn"
         aria-label={`Excluir "${task.title}"`}
         title={isHabit ? 'Excluir o hábito (apaga todo o histórico)' : 'Excluir'}
       >

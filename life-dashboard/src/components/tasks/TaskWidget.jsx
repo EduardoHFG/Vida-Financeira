@@ -59,8 +59,11 @@ export default function TaskWidget() {
   return (
     <section className="card space-y-4" aria-labelledby="tasks-title">
       <header className="flex items-center justify-between">
-        <h2 id="tasks-title" className="text-lg font-semibold">✅ Check-in de hoje</h2>
-        <span className="text-sm text-slate-500">{doneCount}/{todayTasks.length} concluídas</span>
+        <h2 id="tasks-title" className="card-title">
+          <span className="icon-badge bg-sky-100 dark:bg-sky-500/15">✅</span>
+          Check-in de hoje
+        </h2>
+        <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-600 dark:bg-slate-800 dark:text-slate-300">{doneCount}/{todayTasks.length} concluídas</span>
       </header>
 
       <TaskForm onAdd={addTask} />
@@ -70,7 +73,7 @@ export default function TaskWidget() {
           <button
             key={f.value}
             onClick={() => setStatus(f.value)}
-            className={`btn-ghost ${status === f.value ? 'bg-slate-100 font-semibold dark:bg-slate-800' : ''}`}
+            className={`btn-ghost ${status === f.value ? "bg-indigo-50 font-semibold text-indigo-700 dark:bg-indigo-500/15 dark:text-indigo-300" : ""}`}
           >
             {f.label}
           </button>
@@ -85,7 +88,7 @@ export default function TaskWidget() {
       </div>
 
       {visibleTasks.length === 0 ? (
-        <p className="py-6 text-center text-sm text-slate-400">Nada por aqui 🎉</p>
+        <p className="empty">Nada por aqui 🎉</p>
       ) : (
         <ul className="space-y-1">
           {visibleTasks.map((task) => (

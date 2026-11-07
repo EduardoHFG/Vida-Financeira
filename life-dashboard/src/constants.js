@@ -13,7 +13,7 @@ export const TASK_CATEGORIES = ['Pessoal', 'Trabalho', 'Estudos', 'Saúde', 'Cas
 
 /** Categorias de transação, separadas por tipo. */
 export const FINANCE_CATEGORIES = {
-  income: ['Salário', 'Freelance', 'Investimentos', 'Outros'],
+  income: ['Salário', 'Freelance', 'Venda', 'Aluguel', 'Reembolso', 'Empréstimo', 'Investimentos', 'Outros'],
   expense: ['Moradia', 'Alimentação', 'Transporte', 'Lazer', 'Saúde', 'Educação', 'Outros'],
 }
 
@@ -29,6 +29,7 @@ export const NAV_ITEMS = [
   { id: 'overview', label: 'Visão geral', icon: '🏠' },
   { id: 'tasks', label: 'Tarefas', icon: '✅' },
   { id: 'finance', label: 'Finanças', icon: '💰' },
+  { id: 'receivables', label: 'A receber', icon: '📥' },
 ]
 
 /** Dias da semana (o número bate com Date.getDay(): 0 = domingo). */
@@ -54,4 +55,28 @@ export const TRANSACTION_RECURRENCES = [
   { value: 'once', label: 'Única vez' },
   { value: 'monthly', label: 'Fixa todo mês' },
   { value: 'installments', label: 'Parcelada' },
+]
+
+/** Valores rápidos (atalhos) mostrados nos formulários de valor. */
+export const QUICK_AMOUNTS = [50, 100, 200, 500, 1000]
+
+/** Categorias de valores a receber. */
+export const RECEIVABLE_CATEGORIES = ['Salário', 'Freelance', 'Venda', 'Empréstimo', 'Reembolso', 'Aluguel', 'Outros']
+
+/** Formas de recebimento. */
+export const RECEIVABLE_METHODS = ['Pix', 'Transferência', 'Dinheiro', 'Cartão', 'Boleto']
+
+/** Filtros da lista de valores a receber. */
+export const RECEIVABLE_FILTERS = [
+  { value: 'pending', label: 'Pendentes' },
+  { value: 'overdue', label: 'Atrasados' },
+  { value: 'received', label: 'Recebidos' },
+  { value: 'all', label: 'Todos' },
+]
+
+/** Repetição de um valor a receber. */
+export const RECEIVABLE_RECURRENCES = [
+  { value: 'once', label: 'Única vez' },
+  { value: 'installments', label: 'Parcelado' },
+  { value: 'monthly', label: 'Mensal (12 meses)' },
 ]

@@ -33,20 +33,23 @@ export default function InvestmentWidget() {
 
   return (
     <section className="card space-y-5" aria-labelledby="invest-title">
-      <h2 id="invest-title" className="text-lg font-semibold">🏦 Guardado e investimentos</h2>
+      <h2 id="invest-title" className="card-title">
+        <span className="icon-badge bg-amber-100 dark:bg-amber-500/15">🏦</span>
+        Guardado e investimentos
+      </h2>
 
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-        <div className="rounded-xl bg-slate-50 p-4 dark:bg-slate-800/60">
-          <p className="text-xs uppercase tracking-wide text-slate-500">Total guardado</p>
-          <p className="mt-1 text-xl font-bold text-indigo-600 dark:text-indigo-400">{formatCurrency(summary.current)}</p>
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 xl:grid-cols-1 2xl:grid-cols-3">
+        <div className="stat">
+          <p className="stat-label">Total guardado</p>
+          <p className="stat-value text-indigo-600 dark:text-indigo-400">{formatCurrency(summary.current)}</p>
         </div>
-        <div className="rounded-xl bg-slate-50 p-4 dark:bg-slate-800/60">
-          <p className="text-xs uppercase tracking-wide text-slate-500">Total aportado</p>
-          <p className="mt-1 text-xl font-bold">{formatCurrency(summary.invested)}</p>
+        <div className="stat">
+          <p className="stat-label">Total aportado</p>
+          <p className="stat-value">{formatCurrency(summary.invested)}</p>
         </div>
-        <div className="rounded-xl bg-slate-50 p-4 dark:bg-slate-800/60">
-          <p className="text-xs uppercase tracking-wide text-slate-500">Rendimento</p>
-          <p className={`mt-1 text-xl font-bold ${positive ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-600 dark:text-red-400'}`}>
+        <div className="stat">
+          <p className="stat-label">Rendimento</p>
+          <p className={`stat-value ${positive ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-600 dark:text-red-400'}`}>
             {formatPercent(summary.percent)}
           </p>
           <p className="text-xs text-slate-400">{positive ? '+' : '−'} {formatCurrency(Math.abs(summary.gain))}</p>
@@ -55,7 +58,7 @@ export default function InvestmentWidget() {
 
       {investments.length > 0 && <InvestmentChart investments={investments} />}
 
-      <form onSubmit={handleSubmit} className="grid gap-2 sm:grid-cols-4">
+      <form onSubmit={handleSubmit} className="grid gap-2 rounded-2xl border border-slate-100 bg-slate-50/60 p-3 dark:border-slate-800 dark:bg-slate-800/30 sm:grid-cols-2">
         <input className="input" placeholder="Nome (ex.: CDB, Cofrinho)" value={name} onChange={(e) => setName(e.target.value)} aria-label="Nome do investimento" />
         <input className="input" type="number" step="0.01" min="0" placeholder="Quanto colocou (R$)" value={invested} onChange={(e) => setInvested(e.target.value)} aria-label="Valor aportado" />
         <input className="input" type="number" step="0.01" min="0" placeholder="Valor atual (opcional)" value={current} onChange={(e) => setCurrent(e.target.value)} aria-label="Valor atual" />
@@ -63,7 +66,7 @@ export default function InvestmentWidget() {
       </form>
 
       {investments.length === 0 ? (
-        <p className="py-4 text-center text-sm text-slate-400">Cadastre onde seu dinheiro está guardado para acompanhar o rendimento.</p>
+        <p className="empty">Cadastre onde seu dinheiro está guardado para acompanhar o rendimento.</p>
       ) : (
         <ul className="divide-y divide-slate-100 dark:divide-slate-800">
           {investments.map((inv) => (

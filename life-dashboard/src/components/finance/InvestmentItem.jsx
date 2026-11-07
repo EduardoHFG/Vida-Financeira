@@ -24,7 +24,7 @@ export default function InvestmentItem({ investment, onUpdateCurrent, onContribu
   }
 
   return (
-    <li className="group space-y-2 py-3">
+    <li className="group space-y-2 py-4">
       <div className="flex items-center gap-3">
         <div className="flex-1">
           <p className="text-sm font-medium">{investment.name}</p>
@@ -32,23 +32,23 @@ export default function InvestmentItem({ investment, onUpdateCurrent, onContribu
         </div>
 
         <div className="text-right">
-          <p className="text-sm font-semibold">{formatCurrency(investment.current)}</p>
+          <p className="tabular text-sm font-bold">{formatCurrency(investment.current)}</p>
           <p className={`text-xs font-medium ${positive ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-600 dark:text-red-400'}`}>
             {positive ? '+' : '−'} {formatCurrency(Math.abs(gain))} ({formatPercent(percent)})
           </p>
         </div>
 
-        <button onClick={() => onDelete(investment.id)} className="text-slate-400 opacity-0 transition hover:text-red-500 focus:opacity-100 group-hover:opacity-100" aria-label={`Excluir ${investment.name}`}>
+        <button onClick={() => onDelete(investment.id)} className="delete-btn" aria-label={`Excluir ${investment.name}`}>
           ✕
         </button>
       </div>
 
-      <div className="flex gap-2">
+      <div className="flex flex-wrap gap-2 sm:flex-nowrap">
         <input className="input" type="number" step="0.01" min="0" placeholder="Valor (R$)" value={value} onChange={(e) => setValue(e.target.value)} aria-label={`Valor para ${investment.name}`} />
-        <button type="button" onClick={() => run(onUpdateCurrent)} className="btn-ghost whitespace-nowrap border border-slate-200 dark:border-slate-700">
+        <button type="button" onClick={() => run(onUpdateCurrent)} className="btn-outline whitespace-nowrap">
           Atualizar valor atual
         </button>
-        <button type="button" onClick={() => run(onContribute)} className="btn-ghost whitespace-nowrap border border-slate-200 dark:border-slate-700">
+        <button type="button" onClick={() => run(onContribute)} className="btn-outline whitespace-nowrap">
           + Aporte
         </button>
       </div>
