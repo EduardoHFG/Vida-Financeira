@@ -1,10 +1,10 @@
-import { formatDateBR } from '../../utils/dates'
+import { formatDateBR, toISODate } from '../../utils/dates'
 import { formatCurrency } from '../../utils/finance'
 
 /** Ícone por categoria (deixa a lista mais fácil de ler de relance). */
 const CATEGORY_ICONS = {
   Salário: '💼', Freelance: '🧑‍💻', Venda: '🏷️', Aluguel: '🏠', Reembolso: '↩️', Empréstimo: '🤝', Investimentos: '📈',
-  Moradia: '🏠', Alimentação: '🍽️', Transporte: '🚗', Lazer: '🎮', Saúde: '🩺', Educação: '📚', Outros: '📦',
+  Moradia: '🏠', Contas: '🧾', Cartão: '💳', Impostos: '🏛️', Alimentação: '🍽️', Transporte: '🚗', Lazer: '🎮', Saúde: '🩺', Educação: '📚', Outros: '📦',
 }
 
 /** Etiqueta que indica se a ocorrência é fixa mensal ou uma parcela. */
@@ -19,9 +19,10 @@ function RecurrenceBadge({ item }) {
  *
  * Props:
  * - transactions: ocorrências ordenadas (cada uma tem `occurrence` e `total`)
+ * - onEdit:       abre a edição do lançamento
  * - onDelete:     remove o LANÇAMENTO inteiro (todas as ocorrências dele)
  */
-export default function TransactionList({ transactions, onDelete }) {
+export default function TransactionList({ transactions, onEdit, onDelete }) {
   if (transactions.length === 0) {
     return <p className="empty mt-2">Nenhuma transação registrada ainda.</p>
   }
@@ -42,6 +43,7 @@ export default function TransactionList({ transactions, onDelete }) {
               <p className="truncate text-sm font-semibold">
                 {t.description || t.category}
                 <RecurrenceBadge item={t} />
+                {t.date > toISODate(new Date()) && <span className="ml-2 rounded-full bg-slate-200 px-2 py-0.5 text-[11px] font-semibold text-slate-600 dark:bg-slate-700 dark:text-slate-300">Prevista</span>}
               </p>
               <p className="text-xs text-slate-400">{t.category} · {formatDateBR(t.date)}</p>
             </div>
@@ -50,6 +52,7 @@ export default function TransactionList({ transactions, onDelete }) {
               {isIncome ? '+' : '−'} {formatCurrency(t.amount)}
             </span>
 
+            <button onClick={() => onEdit(t)} className="edit-btn" aria-label="Editar transação" title="Editar">✎</button>
             <button
               onClick={() => onDelete(t.id)}
               className="delete-btn"

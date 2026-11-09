@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { calculateReturn, formatCurrency, formatPercent } from '../../utils/finance'
+import Modal from '../ui/Modal'
 
 /**
  * Uma linha de investimento, com ações rápidas.
@@ -10,8 +11,10 @@ import { calculateReturn, formatCurrency, formatPercent } from '../../utils/fina
  * - onContribute(id, valor):    novo aporte (soma no aportado e no atual)
  * - onDelete(id)
  */
-export default function InvestmentItem({ investment, onUpdateCurrent, onContribute, onDelete }) {
+export default function InvestmentItem({ investment, onUpdateCurrent, onContribute, onEdit, onDelete }) {
   const [value, setValue] = useState('')
+  const [editing, setEditing] = useState(false)
+  const [form, setForm] = useState(null)
   const { gain, percent } = calculateReturn(investment)
   const positive = gain >= 0
 
@@ -38,6 +41,7 @@ export default function InvestmentItem({ investment, onUpdateCurrent, onContribu
           </p>
         </div>
 
+        <button onClick={() => { setForm({ name: investment.name, invested: String(investment.invested), current: String(investment.current) }); setEditing(true) }} className="edit-btn" aria-label={`Editar ${investment.name}`} title="Editar">✎</button>
         <button onClick={() => onDelete(investment.id)} className="delete-btn" aria-label={`Excluir ${investment.name}`}>
           ✕
         </button>
@@ -52,6 +56,35 @@ export default function InvestmentItem({ investment, onUpdateCurrent, onContribu
           + Aporte
         </button>
       </div>
+      {editing && (
+        <Modal title={`Editar: ${investment.name}`} onClose={() => setEditing(false)}>
+          <form
+            className="space-y-3"
+            onSubmit={(event) => {
+              event.preventDefault()
+              if (!form.name.trim() || Number(form.invested) < 0 || Number(form.current) < 0) return
+              onEdit(investment.id, form)
+              setEditing(false)
+            }}
+          >
+            <div>
+              <label className="label" htmlFor="inv-name">Nome</label>
+              <input id="inv-name" className="input" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
+            </div>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div>
+                <label className="label" htmlFor="inv-invested">Total aportado (R$)</label>
+                <input id="inv-invested" className="input" type="number" step="0.01" min="0" value={form.invested} onChange={(e) => setForm({ ...form, invested: e.target.value })} />
+              </div>
+              <div>
+                <label className="label" htmlFor="inv-current">Valor atual (R$)</label>
+                <input id="inv-current" className="input" type="number" step="0.01" min="0" value={form.current} onChange={(e) => setForm({ ...form, current: e.target.value })} />
+              </div>
+            </div>
+            <button type="submit" className="btn-primary w-full">Salvar alterações</button>
+          </form>
+        </Modal>
+      )}
     </li>
   )
 }

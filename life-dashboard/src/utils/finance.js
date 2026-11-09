@@ -1,4 +1,4 @@
-import { addDays, addMonths, parseISODate, startOfWeek, toISODate } from './dates'
+import { addDays, addMonths, endOfMonth, parseISODate, startOfMonth, startOfWeek, toISODate } from './dates'
 
 /** Formata um número como moeda brasileira. Ex.: 1234.5 -> "R$ 1.234,50" */
 const currencyFormatter = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' })
@@ -13,7 +13,7 @@ export const formatPercent = (value) =>
 // ---------------------------------------------------------------------------
 
 /**
- * Gera as ocorrências de um lançamento que já "aconteceram" até hoje.
+ * Gera as ocorrências de um lançamento até a data limite (por padrão, hoje).
  * - once:         1 ocorrência (na data informada)
  * - monthly:      uma por mês, para sempre (a partir da data de início)
  * - installments: uma por mês, durante N parcelas
@@ -39,7 +39,8 @@ export function expandTransaction(transaction, until = new Date()) {
 }
 
 /** Expande todos os lançamentos em uma única lista de ocorrências. */
-export const expandAll = (transactions) => transactions.flatMap((t) => expandTransaction(t))
+export const expandAll = (transactions, until = new Date()) =>
+  transactions.flatMap((t) => expandTransaction(t, until))
 
 // ---------------------------------------------------------------------------
 // Resumo e gráfico
@@ -63,42 +64,50 @@ export function calculateSummary(transactions) {
   return { income, expense, balance: income - expense, fixedMonthlyExpense }
 }
 
+/** Receita total do mês e despesas por categoria (mês inteiro, incluindo o que já está lançado para depois). */
+export function summarizeMonth(transactions, anchor) {
+  const prefix = toISODate(anchor).slice(0, 7)
+  const occurrences = expandAll(transactions, endOfMonth(anchor)).filter((o) => o.date.startsWith(prefix))
+  const expenseByCategory = {}
+  let income = 0
+  for (const o of occurrences) {
+    if (o.type === 'income') income += o.amount
+    else expenseByCategory[o.category] = (expenseByCategory[o.category] ?? 0) + o.amount
+  }
+  return { income, expenseByCategory }
+}
+
 /**
- * Gera os "baldes" (buckets) do gráfico: um por dia, semana ou mês, com totais zerados.
- * Criar os baldes antes garante que períodos sem movimento apareçam no gráfico.
+ * Gera os "baldes" do gráfico para o mês escolhido, com totais zerados.
+ * - day:   todos os dias do mês (até o último)
+ * - week:  as semanas que tocam o mês
+ * - month: os 6 meses que terminam no mês escolhido
  */
-function createBuckets(period) {
-  const today = new Date()
+function createBuckets(period, anchor) {
+  const first = startOfMonth(anchor)
+  const last = endOfMonth(anchor)
   const buckets = []
+  const short = (date) => date.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })
 
   if (period === 'day') {
-    for (let i = 13; i >= 0; i--) {
-      const date = addDays(today, -i) // últimos 14 dias
-      buckets.push({
-        key: toISODate(date),
-        label: date.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' }),
-      })
+    for (let date = first; date <= last; date = addDays(date, 1)) {
+      buckets.push({ key: toISODate(date), label: short(date) })
     }
   } else if (period === 'week') {
-    const thisMonday = startOfWeek(today)
-    for (let i = 7; i >= 0; i--) {
-      const monday = addDays(thisMonday, -7 * i) // últimas 8 semanas
-      buckets.push({
-        key: toISODate(monday),
-        label: monday.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' }),
-      })
+    for (let monday = startOfWeek(first); monday <= last; monday = addDays(monday, 7)) {
+      buckets.push({ key: toISODate(monday), label: short(monday) })
     }
   } else {
     for (let i = 5; i >= 0; i--) {
-      const first = new Date(today.getFullYear(), today.getMonth() - i, 1) // últimos 6 meses
+      const month = new Date(first.getFullYear(), first.getMonth() - i, 1)
       buckets.push({
-        key: toISODate(first).slice(0, 7),
-        label: first.toLocaleDateString('pt-BR', { month: 'short', year: '2-digit' }),
+        key: toISODate(month).slice(0, 7),
+        label: month.toLocaleDateString('pt-BR', { month: 'short', year: '2-digit' }),
       })
     }
   }
 
-  return buckets.map((b) => ({ ...b, receitas: 0, despesas: 0 }))
+  return buckets.map((b) => ({ ...b, receitas: 0, despesas: 0, receitasPrevistas: 0, despesasPrevistas: 0 }))
 }
 
 /** Descobre a qual balde uma data pertence, conforme o período. */
@@ -109,20 +118,29 @@ function getBucketKey(date, period) {
 }
 
 /**
- * Transforma os lançamentos em dados prontos para o gráfico:
- * [{ label: '10/03', receitas: 500, despesas: 120 }, ...]
- * Usa as ocorrências, então gastos mensais/parcelados aparecem em cada mês.
+ * Transforma os lançamentos em dados prontos para o gráfico, até o fim do mês escolhido.
+ * Separa o que já aconteceu do que está previsto: lançamentos futuros
+ * e contas a pagar/receber ainda pendentes.
  */
-export function buildChartData(transactions, period) {
-  const buckets = createBuckets(period)
+export function buildChartData(transactions, period, anchor = new Date(), bills = {}) {
+  const { receivables = [], payables = [] } = bills
+  const buckets = createBuckets(period, anchor)
   const bucketsByKey = new Map(buckets.map((b) => [b.key, b]))
+  const todayISO = toISODate(new Date())
 
-  for (const o of expandAll(transactions)) {
-    const bucket = bucketsByKey.get(getBucketKey(parseISODate(o.date), period))
-    if (!bucket) continue // fora da janela exibida
-    if (o.type === 'income') bucket.receitas += o.amount
-    else bucket.despesas += o.amount
+  const add = (iso, field, amount) => {
+    const bucket = bucketsByKey.get(getBucketKey(parseISODate(iso), period))
+    if (bucket) bucket[field] += amount
   }
+
+  for (const o of expandAll(transactions, endOfMonth(anchor))) {
+    const future = o.date > todayISO
+    if (o.type === 'income') add(o.date, future ? 'receitasPrevistas' : 'receitas', o.amount)
+    else add(o.date, future ? 'despesasPrevistas' : 'despesas', o.amount)
+  }
+  for (const r of receivables) if (r.status !== 'done') add(r.dueDate, 'receitasPrevistas', r.amount)
+  for (const p of payables) if (p.status !== 'done') add(p.dueDate, 'despesasPrevistas', p.amount)
+
   return buckets
 }
 

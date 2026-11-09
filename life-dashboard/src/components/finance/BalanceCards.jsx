@@ -5,13 +5,13 @@ import { formatCurrency } from '../../utils/finance'
  *
  * Props:
  * - summary:    { income, expense, balance, fixedMonthlyExpense } (vem de calculateSummary)
- * - toReceive:  total pendente em "Valores a receber" (para o saldo previsto)
+ * - toReceive, toPay: totais pendentes (para o saldo previsto)
  *
  * Como o resumo é recalculado a cada mudança, o saldo está sempre em tempo real.
  */
-export default function BalanceCards({ summary, toReceive = 0 }) {
+export default function BalanceCards({ summary, toReceive = 0, toPay = 0 }) {
   const negative = summary.balance < 0
-  const projected = summary.balance + toReceive
+  const projected = summary.balance + toReceive - toPay
   const spentRatio = summary.income > 0 ? Math.min(summary.expense / summary.income, 1) : summary.expense > 0 ? 1 : 0
 
   return (
@@ -30,9 +30,9 @@ export default function BalanceCards({ summary, toReceive = 0 }) {
         <p className="text-xs font-semibold uppercase tracking-wider text-white/70">Saldo atual</p>
         <p className="tabular mt-1 text-3xl font-extrabold tracking-tight sm:text-4xl">{formatCurrency(summary.balance)}</p>
 
-        {toReceive > 0 && (
+        {(toReceive > 0 || toPay > 0) && (
           <p className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-xs font-medium backdrop-blur">
-            📥 Previsto com valores a receber: <strong className="tabular">{formatCurrency(projected)}</strong>
+            Previsto com contas a receber e a pagar: <strong className="tabular">{formatCurrency(projected)}</strong>
           </p>
         )}
 

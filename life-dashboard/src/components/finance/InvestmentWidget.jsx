@@ -14,6 +14,7 @@ export default function InvestmentWidget() {
   const updateCurrent = useInvestmentStore((s) => s.updateCurrent)
   const addContribution = useInvestmentStore((s) => s.addContribution)
   const deleteInvestment = useInvestmentStore((s) => s.deleteInvestment)
+  const updateInvestment = useInvestmentStore((s) => s.updateInvestment)
 
   const [name, setName] = useState('')
   const [invested, setInvested] = useState('')
@@ -70,7 +71,7 @@ export default function InvestmentWidget() {
       ) : (
         <ul className="divide-y divide-slate-100 dark:divide-slate-800">
           {investments.map((inv) => (
-            <InvestmentItem key={inv.id} investment={inv} onUpdateCurrent={updateCurrent} onContribute={addContribution} onDelete={deleteInvestment} />
+            <InvestmentItem key={inv.id} investment={inv} onUpdateCurrent={updateCurrent} onContribute={addContribution} onEdit={updateInvestment} onDelete={deleteInvestment} />
           ))}
         </ul>
       )}

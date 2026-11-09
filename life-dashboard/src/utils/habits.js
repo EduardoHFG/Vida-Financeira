@@ -1,27 +1,44 @@
 import { WEEKDAYS } from '../constants'
 import { addDays, parseISODate, toISODate } from './dates'
 
-// Funções puras para hábitos / tarefas recorrentes.
+// Funções puras para tarefas e hábitos.
 //
 // Modelo de uma tarefa:
-// - recurrence: 'once' | 'daily' | 'weekly'  (tarefas antigas sem o campo = 'once')
+// - recurrence:  'once' | 'daily' | 'weekly'  (tarefas antigas sem o campo = 'once')
+// - date:        dia da tarefa, ou início do hábito (tarefas antigas: dia de criação)
 // - days:        [0..6] dias da semana (só para 'weekly')
-// - completed:   usado pelas tarefas de "uma vez"
+// - completed / completedOn: usados pelas tarefas de "uma vez"
 // - completions: { 'YYYY-MM-DD': true } usado pelos hábitos (um check por dia)
 
 export const getRecurrence = (task) => task.recurrence ?? 'once'
 
-/** A tarefa deve aparecer no dia informado? */
-export function isTaskScheduled(task, iso) {
+/** Dia da tarefa ou início do hábito. */
+export const getStartISO = (task) => task.date ?? toISODate(new Date(task.createdAt))
+
+/**
+ * A tarefa aparece no dia informado?
+ * Uma tarefa única aparece no seu dia e, enquanto estiver pendente, continua em "hoje".
+ */
+export function isTaskScheduled(task, iso, todayISO = toISODate(new Date())) {
   const recurrence = getRecurrence(task)
+  const start = getStartISO(task)
+
+  if (recurrence === 'once') {
+    if (iso === start || iso === task.completedOn) return true
+    return !task.completed && iso === todayISO && start < todayISO
+  }
+  if (iso < start) return false
   if (recurrence === 'weekly') return task.days.includes(parseISODate(iso).getDay())
-  return true // 'once' e 'daily' aparecem sempre
+  return true
 }
 
 /** A tarefa está concluída no dia informado? */
 export function isTaskDone(task, iso) {
   return getRecurrence(task) === 'once' ? task.completed : Boolean(task.completions?.[iso])
 }
+
+/** Tarefas programadas para um dia. */
+export const tasksForDay = (tasks, iso, todayISO) => tasks.filter((t) => isTaskScheduled(t, iso, todayISO))
 
 /** Texto curto que descreve a repetição. Ex.: "Todo dia", "Seg, Qua, Sex". */
 export function describeSchedule(task) {
@@ -41,15 +58,15 @@ export function describeSchedule(task) {
 export function getStreak(task, todayISO) {
   if (getRecurrence(task) === 'once') return 0
 
-  const createdISO = toISODate(new Date(task.createdAt))
+  const startISO = getStartISO(task)
   let streak = 0
   let cursor = parseISODate(todayISO)
 
   for (let i = 0; i < 365; i++) {
     const iso = toISODate(cursor)
-    if (iso < createdISO) break
+    if (iso < startISO) break
 
-    if (isTaskScheduled(task, iso)) {
+    if (isTaskScheduled(task, iso, todayISO)) {
       if (task.completions?.[iso]) streak++
       else if (iso !== todayISO) break
     }

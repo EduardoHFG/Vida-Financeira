@@ -14,7 +14,7 @@ export const TASK_CATEGORIES = ['Pessoal', 'Trabalho', 'Estudos', 'Saúde', 'Cas
 /** Categorias de transação, separadas por tipo. */
 export const FINANCE_CATEGORIES = {
   income: ['Salário', 'Freelance', 'Venda', 'Aluguel', 'Reembolso', 'Empréstimo', 'Investimentos', 'Outros'],
-  expense: ['Moradia', 'Alimentação', 'Transporte', 'Lazer', 'Saúde', 'Educação', 'Outros'],
+  expense: ['Moradia', 'Contas', 'Cartão', 'Alimentação', 'Transporte', 'Lazer', 'Saúde', 'Educação', 'Impostos', 'Outros'],
 }
 
 /** Períodos disponíveis no gráfico financeiro. */
@@ -27,9 +27,13 @@ export const PERIODS = [
 /** Itens do menu lateral. */
 export const NAV_ITEMS = [
   { id: 'overview', label: 'Visão geral', icon: '🏠' },
-  { id: 'tasks', label: 'Tarefas', icon: '✅' },
+  { id: 'tasks', label: 'Check-in', icon: '✅' },
+  { id: 'agenda', label: 'Agenda', icon: '📅' },
   { id: 'finance', label: 'Finanças', icon: '💰' },
   { id: 'receivables', label: 'A receber', icon: '📥' },
+  { id: 'payables', label: 'A pagar', icon: '📤' },
+  { id: 'planning', label: 'Planejamento', icon: '🎯' },
+  { id: 'alerts', label: 'Alertas', icon: '🔔' },
 ]
 
 /** Dias da semana (o número bate com Date.getDay(): 0 = domingo). */
@@ -60,23 +64,72 @@ export const TRANSACTION_RECURRENCES = [
 /** Valores rápidos (atalhos) mostrados nos formulários de valor. */
 export const QUICK_AMOUNTS = [50, 100, 200, 500, 1000]
 
-/** Categorias de valores a receber. */
-export const RECEIVABLE_CATEGORIES = ['Salário', 'Freelance', 'Venda', 'Empréstimo', 'Reembolso', 'Aluguel', 'Outros']
+/** Formas de pagamento/recebimento. */
+export const BILL_METHODS = ['Pix', 'Transferência', 'Dinheiro', 'Cartão', 'Boleto']
 
-/** Formas de recebimento. */
-export const RECEIVABLE_METHODS = ['Pix', 'Transferência', 'Dinheiro', 'Cartão', 'Boleto']
-
-/** Filtros da lista de valores a receber. */
-export const RECEIVABLE_FILTERS = [
-  { value: 'pending', label: 'Pendentes' },
-  { value: 'overdue', label: 'Atrasados' },
-  { value: 'received', label: 'Recebidos' },
-  { value: 'all', label: 'Todos' },
-]
-
-/** Repetição de um valor a receber. */
-export const RECEIVABLE_RECURRENCES = [
+/** Repetição de uma conta a pagar/receber. */
+export const BILL_RECURRENCES = [
   { value: 'once', label: 'Única vez' },
   { value: 'installments', label: 'Parcelado' },
   { value: 'monthly', label: 'Mensal (12 meses)' },
 ]
+
+/** O que muda entre "a receber" e "a pagar". */
+export const BILL_CONFIG = {
+  receivable: {
+    title: 'Valores a receber',
+    icon: '📥',
+    iconBg: 'bg-emerald-100 dark:bg-emerald-500/15',
+    section: 'receivables',
+    transactionType: 'income',
+    partyLabel: 'De quem?',
+    partyPlaceholder: 'Ex.: Cliente João, Empresa X',
+    descriptionPlaceholder: 'Ex.: Site institucional',
+    methodLabel: 'Forma de recebimento',
+    categories: ['Salário', 'Freelance', 'Venda', 'Empréstimo', 'Reembolso', 'Aluguel', 'Outros'],
+    pendingLabel: 'A receber',
+    doneMonthLabel: 'Recebido no mês',
+    doneLabel: 'Recebido',
+    doneFilter: 'Recebidos',
+    doneAction: '✓ Recebi',
+    addLabel: '📥 Adicionar valor a receber',
+    empty: 'Nenhum valor a receber cadastrado.',
+    doneConfirm:
+      'Este valor já foi recebido.\n\nOK = excluir também a receita lançada nas Finanças\nCancelar = manter a receita no saldo',
+  },
+  payable: {
+    title: 'Contas a pagar',
+    icon: '📤',
+    iconBg: 'bg-rose-100 dark:bg-rose-500/15',
+    section: 'payables',
+    transactionType: 'expense',
+    partyLabel: 'Para quem?',
+    partyPlaceholder: 'Ex.: Imobiliária, Enel, Cartão Nubank',
+    descriptionPlaceholder: 'Ex.: Conta de luz',
+    methodLabel: 'Forma de pagamento',
+    categories: ['Moradia', 'Contas', 'Cartão', 'Alimentação', 'Transporte', 'Saúde', 'Educação', 'Impostos', 'Lazer', 'Outros'],
+    pendingLabel: 'A pagar',
+    doneMonthLabel: 'Pago no mês',
+    doneLabel: 'Pago',
+    doneFilter: 'Pagos',
+    doneAction: '✓ Paguei',
+    addLabel: '📤 Adicionar conta a pagar',
+    empty: 'Nenhuma conta a pagar cadastrada.',
+    doneConfirm:
+      'Esta conta já foi paga.\n\nOK = excluir também a despesa lançada nas Finanças\nCancelar = manter a despesa no saldo',
+  },
+}
+
+/** Antecedências que podem ser escolhidas nos alertas. */
+export const ALERT_OFFSETS = [
+  { value: 0, label: 'No dia' },
+  { value: 1, label: '1 dia antes' },
+  { value: 2, label: '2 dias antes' },
+  { value: 3, label: '3 dias antes' },
+  { value: 7, label: '1 semana antes' },
+  { value: 15, label: '15 dias antes' },
+  { value: 30, label: '30 dias antes' },
+]
+
+/** Paleta das divisões do planejamento (ordem fixa). */
+export const PLAN_COLORS = ['#4f46e5', '#0891b2', '#d97706', '#c026d3', '#65a30d', '#e11d48']

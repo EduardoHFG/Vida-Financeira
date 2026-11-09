@@ -41,6 +41,25 @@ export const useFinanceStore = create(
           ],
         })),
 
+      /** Edita um lançamento (e, portanto, todas as suas ocorrências). */
+      updateTransaction: (id, { type, amount, category, date, description = '', recurrence = 'once', installments = 1 }) =>
+        set((state) => ({
+          transactions: state.transactions.map((t) =>
+            t.id === id
+              ? {
+                  ...t,
+                  type,
+                  amount: Math.abs(Number(amount)),
+                  category,
+                  date,
+                  description: description.trim(),
+                  recurrence,
+                  installments: recurrence === 'installments' ? Number(installments) : 1,
+                }
+              : t,
+          ),
+        })),
+
       /** Remove um lançamento (e, portanto, todas as suas ocorrências). */
       deleteTransaction: (id) =>
         set((state) => ({ transactions: state.transactions.filter((t) => t.id !== id) })),

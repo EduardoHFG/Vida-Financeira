@@ -4,6 +4,9 @@ import App from './App.jsx'
 import './index.css'
 
 // Ponto de entrada: monta o componente <App /> dentro de <div id="root">.
+// Necessário para mostrar notificações (principalmente no celular).
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {})
+
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>
     <App />

@@ -1,0 +1,103 @@
+import { daysBetween, formatDateBR, toISODate } from './dates'
+import { formatCurrency } from './finance'
+import { isTaskDone, tasksForDay } from './habits'
+
+const pad = (n) => String(n).padStart(2, '0')
+
+const whenText = (days) => (days === 0 ? 'hoje' : days === 1 ? 'amanhã' : `em ${days} dias`)
+
+/**
+ * Qual antecedência já foi atingida. Usa a mais próxima do evento, para que quem
+ * ficou dias sem abrir o site ainda veja o aviso. Retorna null se ainda é cedo.
+ */
+function reachedOffset(offsets, daysLeft, time, nowHM) {
+  const reached = offsets.filter((k) => k > daysLeft || (k === daysLeft && nowHM >= time))
+  return reached.length ? Math.min(...reached) : null
+}
+
+function billAlerts(items, rule, type, label, section, todayISO, nowHM) {
+  if (!rule.enabled) return []
+  const alerts = []
+  for (const item of items) {
+    if (item.status === 'done') continue
+    const daysLeft = daysBetween(todayISO, item.dueDate)
+    const money = formatCurrency(item.amount)
+
+    if (daysLeft < 0) {
+      if (!rule.overdue) continue
+      alerts.push({
+        id: `${type}:${item.id}:${item.dueDate}:overdue`,
+        type,
+        section,
+        severity: 'danger',
+        icon: '⚠️',
+        title: `${type === 'payable' ? 'Conta a pagar atrasada' : 'Valor a receber atrasado'}: ${item.from}`,
+        body: `${money} · venceu em ${formatDateBR(item.dueDate)}`,
+      })
+      continue
+    }
+
+    const offset = reachedOffset(rule.offsets, daysLeft, rule.time, nowHM)
+    if (offset === null) continue
+    alerts.push({
+      id: `${type}:${item.id}:${item.dueDate}:${offset}`,
+      type,
+      section,
+      severity: daysLeft <= 1 ? 'warning' : 'info',
+      icon: type === 'payable' ? '📤' : '📥',
+      title: `${label}: ${item.from}`,
+      body: `${money} · vence ${whenText(daysLeft)} (${formatDateBR(item.dueDate)})`,
+    })
+  }
+  return alerts
+}
+
+/** Monta a lista de avisos ativos. Função pura: tudo vem por parâmetro. */
+export function buildAlerts({ tasks, appointments, payables, receivables, settings, now = new Date() }) {
+  const todayISO = toISODate(now)
+  const nowHM = `${pad(now.getHours())}:${pad(now.getMinutes())}`
+  const alerts = []
+
+  if (settings.checkin.enabled && nowHM >= settings.checkin.time) {
+    const pending = tasksForDay(tasks, todayISO, todayISO).filter(
+      (t) => !isTaskDone(t, todayISO) && (!settings.checkin.onlyHigh || t.priority === 'high'),
+    )
+    if (pending.length) {
+      alerts.push({
+        id: `checkin:${todayISO}`,
+        type: 'checkin',
+        section: 'tasks',
+        severity: 'warning',
+        icon: '✅',
+        title: `${pending.length === 1 ? 'Falta 1 check-in' : `Faltam ${pending.length} check-ins`} para finalizar o dia`,
+        body: pending.map((t) => t.title).join(', '),
+      })
+    }
+  }
+
+  if (settings.agenda.enabled) {
+    for (const a of appointments) {
+      if (a.alert === false) continue
+      const daysLeft = daysBetween(todayISO, a.date)
+      if (daysLeft < 0 || (daysLeft === 0 && a.time && a.time < nowHM)) continue
+      const offset = reachedOffset(settings.agenda.offsets, daysLeft, settings.agenda.time, nowHM)
+      if (offset === null) continue
+      const when = whenText(daysLeft)
+      alerts.push({
+        id: `agenda:${a.id}:${a.date}:${offset}`,
+        type: 'agenda',
+        section: 'agenda',
+        severity: daysLeft <= 1 ? 'warning' : 'info',
+        icon: '📅',
+        title: a.title,
+        body: `${when[0].toUpperCase()}${when.slice(1)}${a.time ? ` às ${a.time}` : ''} · ${formatDateBR(a.date)}${a.location ? ` · ${a.location}` : ''}`,
+      })
+    }
+  }
+
+  alerts.push(...billAlerts(payables, settings.payables, 'payable', 'Conta a pagar', 'payables', todayISO, nowHM))
+  alerts.push(...billAlerts(receivables, settings.receivables, 'receivable', 'Valor a receber', 'receivables', todayISO, nowHM))
+
+  const weight = { danger: 0, warning: 1, info: 2 }
+  return alerts.sort((a, b) => weight[a.severity] - weight[b.severity])
+}

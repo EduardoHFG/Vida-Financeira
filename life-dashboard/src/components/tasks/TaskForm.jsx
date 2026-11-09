@@ -1,24 +1,27 @@
 import { useState } from 'react'
 import { PRIORITIES, TASK_CATEGORIES, TASK_RECURRENCES, WEEKDAYS } from '../../constants'
+import { getRecurrence, getStartISO } from '../../utils/habits'
 
 /**
- * Formulário de nova tarefa / hábito.
+ * Formulário de tarefa / hábito (serve para criar e para editar).
  *
  * Props:
- * - onAdd: chamada com { title, category, priority, recurrence, days } ao enviar.
- *
- * Quando a repetição é "dias da semana", aparecem 7 botões (D S T Q Q S S)
- * para escolher em quais dias o hábito deve aparecer.
+ * - onSubmit:    chamada com { title, category, priority, recurrence, days, date }
+ * - initial:     tarefa a editar (opcional)
+ * - defaultDate: dia sugerido ao criar
  */
-export default function TaskForm({ onAdd }) {
-  const [title, setTitle] = useState('')
-  const [category, setCategory] = useState(TASK_CATEGORIES[0])
-  const [priority, setPriority] = useState('medium')
-  const [recurrence, setRecurrence] = useState('once')
-  const [days, setDays] = useState([])
+export default function TaskForm({ onSubmit, initial, defaultDate }) {
+  const [title, setTitle] = useState(initial?.title ?? '')
+  const [category, setCategory] = useState(initial?.category ?? TASK_CATEGORIES[0])
+  const [priority, setPriority] = useState(initial?.priority ?? 'medium')
+  const [recurrence, setRecurrence] = useState(initial ? getRecurrence(initial) : 'once')
+  const [days, setDays] = useState(initial?.days ?? [])
+  const [customDate, setCustomDate] = useState(initial ? getStartISO(initial) : null)
 
+  // Ao criar, acompanha o dia aberto na tela até a pessoa escolher outro.
+  const date = customDate ?? defaultDate
   const needsDays = recurrence === 'weekly'
-  const canSubmit = title.trim() && (!needsDays || days.length > 0)
+  const canSubmit = title.trim() && date && (!needsDays || days.length > 0)
 
   /** Liga/desliga um dia da semana na seleção. */
   const toggleDay = (day) =>
@@ -28,8 +31,11 @@ export default function TaskForm({ onAdd }) {
     event.preventDefault()
     if (!canSubmit) return
 
-    onAdd({ title, category, priority, recurrence, days: needsDays ? days : [] })
-    setTitle('') // mantém categoria/prioridade/repetição para agilizar o próximo cadastro
+    onSubmit({ title, category, priority, recurrence, days: needsDays ? days : [], date })
+    if (!initial) {
+      setTitle('') // mantém categoria/prioridade/repetição para agilizar o próximo cadastro
+      setCustomDate(null)
+    }
   }
 
   return (
@@ -61,6 +67,15 @@ export default function TaskForm({ onAdd }) {
           ))}
         </select>
 
+        <input
+          className="input w-auto"
+          type="date"
+          value={date}
+          onChange={(e) => setCustomDate(e.target.value)}
+          aria-label={recurrence === 'once' ? 'Dia da tarefa' : 'Início do hábito'}
+          title={recurrence === 'once' ? 'Dia da tarefa' : 'Início do hábito'}
+        />
+
         {needsDays && (
           <div className="flex gap-1" role="group" aria-label="Dias da semana">
             {WEEKDAYS.map((d) => (
@@ -82,8 +97,8 @@ export default function TaskForm({ onAdd }) {
           </div>
         )}
 
-        <button type="submit" disabled={!canSubmit} className="btn-primary ml-auto disabled:cursor-not-allowed disabled:opacity-50">
-          Adicionar
+        <button type="submit" disabled={!canSubmit} className="btn-primary ml-auto">
+          {initial ? 'Salvar' : 'Adicionar'}
         </button>
       </div>
 

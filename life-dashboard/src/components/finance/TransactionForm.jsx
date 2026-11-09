@@ -12,16 +12,17 @@ import QuickAmounts from './QuickAmounts'
  * - Parcelada:    aparece N vezes, uma por mês (o valor informado é o de CADA parcela).
  *
  * Props:
- * - onAdd: chamada com { type, amount, category, date, description, recurrence, installments }.
+ * - initial: lançamento a editar (opcional)
+ * - onSubmit: chamada com { type, amount, category, date, description, recurrence, installments }.
  */
-export default function TransactionForm({ onAdd }) {
-  const [type, setType] = useState('expense')
-  const [amount, setAmount] = useState('')
-  const [category, setCategory] = useState(FINANCE_CATEGORIES.expense[0])
-  const [date, setDate] = useState(toISODate(new Date()))
-  const [description, setDescription] = useState('')
-  const [recurrence, setRecurrence] = useState('once')
-  const [installments, setInstallments] = useState(2)
+export default function TransactionForm({ onSubmit, initial }) {
+  const [type, setType] = useState(initial?.type ?? 'expense')
+  const [amount, setAmount] = useState(initial ? String(initial.amount) : '')
+  const [category, setCategory] = useState(initial?.category ?? FINANCE_CATEGORIES.expense[0])
+  const [date, setDate] = useState(initial?.date ?? toISODate(new Date()))
+  const [description, setDescription] = useState(initial?.description ?? '')
+  const [recurrence, setRecurrence] = useState(initial?.recurrence ?? 'once')
+  const [installments, setInstallments] = useState(initial?.recurrence === 'installments' ? initial.installments : 2)
 
   const isIncome = type === 'income'
 
@@ -37,7 +38,7 @@ export default function TransactionForm({ onAdd }) {
     if (!value || value <= 0) return // validação: valor precisa ser positivo
     if (recurrence === 'installments' && Number(installments) < 2) return
 
-    onAdd({ type, amount: value, category, date, description, recurrence, installments })
+    onSubmit({ type, amount: value, category, date, description, recurrence, installments })
     setAmount('')
     setDescription('')
   }
@@ -107,7 +108,7 @@ export default function TransactionForm({ onAdd }) {
         type="submit"
         className={`btn-primary w-full ${isIncome ? '!from-emerald-500 !to-teal-500 !shadow-emerald-500/25' : ''}`}
       >
-        Registrar {isIncome ? 'receita' : 'despesa'}
+        {initial ? 'Salvar alterações' : isIncome ? 'Registrar receita' : 'Registrar despesa'}
       </button>
     </form>
   )

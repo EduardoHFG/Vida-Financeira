@@ -30,6 +30,16 @@ export const useInvestmentStore = create(
           ],
         })),
 
+      /** Edita nome, total aportado e valor atual. */
+      updateInvestment: (id, { name, invested, current }) =>
+        set((state) => ({
+          investments: state.investments.map((i) =>
+            i.id === id
+              ? { ...i, name: name.trim(), invested: Number(invested), current: Number(current), updatedAt: new Date().toISOString() }
+              : i,
+          ),
+        })),
+
       /** Atualiza quanto o investimento vale hoje (ex.: após ver o extrato). */
       updateCurrent: (id, current) =>
         set((state) => ({

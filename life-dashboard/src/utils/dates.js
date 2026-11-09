@@ -43,3 +43,15 @@ export const addMonths = (date, months) => {
   target.setDate(Math.min(date.getDate(), lastDayOfTarget))
   return target
 }
+
+/** Primeiro dia do mês da data. */
+export const startOfMonth = (date) => new Date(date.getFullYear(), date.getMonth(), 1)
+
+/** Último instante do mês da data. */
+export const endOfMonth = (date) => new Date(date.getFullYear(), date.getMonth() + 1, 0, 23, 59, 59, 999)
+
+/** Ex.: "novembro de 2026". */
+export const formatMonthLabel = (date) => date.toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' })
+
+/** Dias entre duas datas ISO (positivo se `iso` for depois de `fromISO`). */
+export const daysBetween = (fromISO, iso) => Math.round((parseISODate(iso) - parseISODate(fromISO)) / 86400000)

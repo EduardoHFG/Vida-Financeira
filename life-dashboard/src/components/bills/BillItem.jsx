@@ -1,27 +1,19 @@
+import { describeDue, getBillStatus } from '../../utils/bills'
 import { formatDateBR } from '../../utils/dates'
 import { formatCurrency } from '../../utils/finance'
-import { describeDue, getReceivableStatus } from '../../utils/receivables'
 
 const STATUS_STYLE = {
-  received: { dot: 'bg-emerald-500', badge: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300' },
+  done: { dot: 'bg-emerald-500', badge: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300' },
   overdue: { dot: 'bg-red-500', badge: 'bg-red-100 text-red-700 dark:bg-red-500/15 dark:text-red-300' },
   today: { dot: 'bg-amber-500', badge: 'bg-amber-100 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300' },
   pending: { dot: 'bg-indigo-500', badge: 'bg-indigo-100 text-indigo-700 dark:bg-indigo-500/15 dark:text-indigo-300' },
 }
 
-/**
- * Uma linha de valor a receber.
- *
- * Props:
- * - item:      o valor a receber
- * - onReceive: marca como recebido
- * - onUndo:    volta para pendente
- * - onDelete:  remove o item
- */
-export default function ReceivableItem({ item, onReceive, onUndo, onDelete }) {
-  const status = getReceivableStatus(item)
+/** Uma linha de conta a pagar/receber. */
+export default function BillItem({ item, config, onDone, onUndo, onEdit, onDelete }) {
+  const status = getBillStatus(item)
   const style = STATUS_STYLE[status]
-  const received = status === 'received'
+  const done = status === 'done'
   const initials = item.from.split(/\s+/).slice(0, 2).map((w) => w[0]?.toUpperCase()).join('')
 
   return (
@@ -34,7 +26,7 @@ export default function ReceivableItem({ item, onReceive, onUndo, onDelete }) {
       </div>
 
       <div className="min-w-0 flex-1">
-        <p className={`truncate text-sm font-semibold ${received ? 'text-slate-400 line-through decoration-slate-300' : ''}`}>
+        <p className={`truncate text-sm font-semibold ${done ? 'text-slate-400 line-through decoration-slate-300' : ''}`}>
           {item.from}
           {item.total > 1 && <span className="ml-1.5 font-normal text-slate-400">· {item.occurrence}/{item.total}</span>}
         </p>
@@ -42,28 +34,27 @@ export default function ReceivableItem({ item, onReceive, onUndo, onDelete }) {
           {[item.description, item.category, item.method].filter(Boolean).join(' · ')}
         </p>
         <span className={`mt-1 inline-block rounded-full px-2 py-0.5 text-[11px] font-semibold ${style.badge}`}>
-          {received ? `Recebido em ${formatDateBR(item.receivedAt)}` : `${describeDue(item)} · ${formatDateBR(item.dueDate)}`}
+          {done ? `${config.doneLabel} em ${formatDateBR(item.doneAt)}` : `${describeDue(item)} · ${formatDateBR(item.dueDate)}`}
         </span>
       </div>
 
       <div className="flex flex-col items-end gap-1.5">
-        <span className={`tabular text-sm font-bold ${received ? 'text-emerald-600 dark:text-emerald-400' : ''}`}>
-          {formatCurrency(item.amount)}
-        </span>
-        {received ? (
+        <span className="tabular text-sm font-bold">{formatCurrency(item.amount)}</span>
+        {done ? (
           <button onClick={() => onUndo(item)} className="text-[11px] font-medium text-slate-400 hover:text-slate-600 dark:hover:text-slate-200">
             Desfazer
           </button>
         ) : (
-          <button onClick={() => onReceive(item)} className="rounded-lg bg-emerald-500 px-2.5 py-1 text-[11px] font-semibold text-white shadow-sm shadow-emerald-500/30 transition hover:bg-emerald-600 active:scale-95">
-            ✓ Recebi
+          <button onClick={() => onDone(item)} className="whitespace-nowrap rounded-lg bg-emerald-600 px-2.5 py-1 text-[11px] font-semibold text-white shadow-sm transition hover:bg-emerald-700 active:scale-95">
+            {config.doneAction}
           </button>
         )}
       </div>
 
-      <button onClick={() => onDelete(item)} className="delete-btn" aria-label={`Excluir valor de ${item.from}`} title="Excluir">
-        ✕
-      </button>
+      <div className="flex flex-col gap-0.5">
+        <button onClick={() => onEdit(item)} className="edit-btn" aria-label={`Editar ${item.from}`} title="Editar">✎</button>
+        <button onClick={() => onDelete(item)} className="delete-btn" aria-label={`Excluir ${item.from}`} title="Excluir">✕</button>
+      </div>
     </li>
   )
 }
