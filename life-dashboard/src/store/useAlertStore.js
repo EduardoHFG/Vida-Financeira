@@ -1,5 +1,6 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
+import { DEFAULT_ALERT_SETTINGS } from '../constants'
 
 /** Remove registros com mais de 90 dias para o LocalStorage não crescer sem limite. */
 const prune = (map) => {
@@ -17,10 +18,7 @@ export const useAlertStore = create(
   persist(
     (set) => ({
       browser: false,
-      checkin: { enabled: true, time: '20:00', onlyHigh: false },
-      agenda: { enabled: true, time: '08:00', offsets: [7, 1, 0] },
-      payables: { enabled: true, time: '09:00', offsets: [3, 1, 0], overdue: true },
-      receivables: { enabled: true, time: '09:00', offsets: [1, 0], overdue: true },
+      ...DEFAULT_ALERT_SETTINGS,
       dismissed: {},
       notified: {},
 

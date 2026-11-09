@@ -1,34 +1,43 @@
--- Esquema opcional para o Supabase (SQL Editor -> New query -> Run).
--- Cada linha pertence a um usuário (auth.uid()) e o RLS garante que
--- ninguém consiga ler ou alterar dados de outra pessoa.
+-- Rode no Supabase: SQL Editor -> New query -> Run.
+-- O RLS garante que cada pessoa só leia e altere os próprios dados.
 
-create table public.tasks (
-  id          uuid primary key default gen_random_uuid(),
+-- Dados do app: uma linha por pessoa e por área (tarefas, finanças, agenda...).
+create table if not exists public.user_state (
   user_id     uuid not null default auth.uid() references auth.users on delete cascade,
-  title       text not null,
-  category    text not null,
-  priority    text not null check (priority in ('high', 'medium', 'low')),
-  completed   boolean not null default false,
+  key         text not null,
+  data        jsonb not null,
+  updated_at  timestamptz not null default now(),
+  primary key (user_id, key)
+);
+
+-- Aparelhos que recebem notificações com o site fechado.
+create table if not exists public.push_subscriptions (
+  endpoint    text primary key,
+  user_id     uuid not null default auth.uid() references auth.users on delete cascade,
+  p256dh      text not null,
+  auth        text not null,
+  timezone    text not null default 'America/Sao_Paulo',
   created_at  timestamptz not null default now()
 );
 
-create table public.transactions (
-  id           uuid primary key default gen_random_uuid(),
-  user_id      uuid not null default auth.uid() references auth.users on delete cascade,
-  type         text not null check (type in ('income', 'expense')),
-  amount       numeric(12, 2) not null check (amount > 0),
-  category     text not null,
-  date         date not null,
-  description  text not null default '',
-  created_at   timestamptz not null default now()
+-- Avisos já enviados (evita notificação repetida). Só o servidor acessa.
+create table if not exists public.sent_alerts (
+  user_id   uuid not null references auth.users on delete cascade,
+  alert_id  text not null,
+  sent_at   timestamptz not null default now(),
+  primary key (user_id, alert_id)
 );
 
--- Row Level Security: cada usuário só enxerga e altera as próprias linhas.
-alter table public.tasks        enable row level security;
-alter table public.transactions enable row level security;
+alter table public.user_state         enable row level security;
+alter table public.push_subscriptions enable row level security;
+alter table public.sent_alerts        enable row level security;
 
-create policy "tasks: dono acessa"        on public.tasks
+drop policy if exists "user_state: dono acessa" on public.user_state;
+create policy "user_state: dono acessa" on public.user_state
   for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
 
-create policy "transactions: dono acessa" on public.transactions
+drop policy if exists "push: dono acessa" on public.push_subscriptions;
+create policy "push: dono acessa" on public.push_subscriptions
   for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
+
+-- sent_alerts fica sem política de propósito: nenhum usuário acessa pelo site.

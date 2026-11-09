@@ -1,4 +1,4 @@
-import { addDays, addMonths, endOfMonth, parseISODate, startOfMonth, startOfWeek, toISODate } from './dates'
+import { addDays, addMonths, endOfMonth, parseISODate, startOfMonth, startOfWeek, toISODate } from './dates.js'
 
 /** Formata um número como moeda brasileira. Ex.: 1234.5 -> "R$ 1.234,50" */
 const currencyFormatter = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' })

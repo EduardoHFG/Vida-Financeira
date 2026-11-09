@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import { ALERT_OFFSETS } from '../../constants'
+import { pushAvailable, subscribePush, unsubscribePush } from '../../lib/push'
 import { useAlertStore } from '../../store/useAlertStore'
+import { useAuthStore } from '../../store/useAuthStore'
 import { notificationsSupported, requestNotificationPermission, showNotification } from '../../utils/notify'
 
 const SEVERITY = {
@@ -95,7 +97,14 @@ export default function AlertsWidget({ alerts, onOpen }) {
   const setBrowser = useAlertStore((s) => s.setBrowser)
   const restoreAll = useAlertStore((s) => s.restoreAll)
   const hasDismissed = useAlertStore((s) => Object.keys(s.dismissed).length > 0)
+  const user = useAuthStore((s) => s.user)
   const [message, setMessage] = useState('')
+  const closedSite = Boolean(user) && pushAvailable()
+
+  const disableBrowser = () => {
+    setBrowser(false)
+    unsubscribePush().catch(() => {})
+  }
 
   const enableBrowser = async () => {
     const permission = await requestNotificationPermission()
@@ -103,6 +112,9 @@ export default function AlertsWidget({ alerts, onOpen }) {
       setBrowser(true)
       setMessage('')
       showNotification('Notificações ativadas', { body: 'Os avisos que você escolheu vão aparecer aqui.' })
+      if (user) {
+        subscribePush(user.id).catch(() => setMessage('As notificações com o site fechado não puderam ser ativadas neste aparelho.'))
+      }
     } else {
       setMessage('O navegador não permitiu. Libere as notificações deste site nas configurações do navegador.')
     }
@@ -127,12 +139,16 @@ export default function AlertsWidget({ alerts, onOpen }) {
             {!notificationsSupported() ? (
               <span className="text-xs text-slate-500">Não disponível neste navegador</span>
             ) : browser ? (
-              <button className="btn-outline" onClick={() => setBrowser(false)}>Desativar</button>
+              <button className="btn-outline" onClick={disableBrowser}>Desativar</button>
             ) : (
               <button className="btn-primary" onClick={enableBrowser}>Ativar</button>
             )}
           </div>
-          <p className="text-xs text-slate-600 dark:text-slate-400">Funcionam com o site aberto, mesmo em outra aba. Com o site fechado, os avisos aparecem aqui na próxima vez que você entrar.</p>
+          <p className="text-xs text-slate-600 dark:text-slate-400">
+            {closedSite
+              ? 'Chegam neste aparelho mesmo com o site fechado. Os avisos são verificados a cada 10 minutos.'
+              : 'Funcionam com o site aberto, mesmo em outra aba. Entre na sua conta para receber também com o site fechado.'}
+          </p>
           {message && <p className="text-xs font-medium text-red-600 dark:text-red-400" role="alert">{message}</p>}
         </div>
 

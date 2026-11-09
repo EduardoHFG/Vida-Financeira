@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { NAV_ITEMS } from './constants'
+import AccountWidget from './components/account/AccountWidget'
 import AgendaWidget, { UpcomingAppointments } from './components/agenda/AgendaWidget'
 import AlertsWidget, { AlertList } from './components/alerts/AlertsWidget'
 import BillWidget from './components/bills/BillWidget'
@@ -28,6 +29,7 @@ const SUBTITLES = {
   payables: 'Veja o que precisa pagar e o que está atrasado.',
   planning: 'Escolha quanto das suas entradas vai para cada objetivo.',
   alerts: 'Veja seus avisos e escolha o que quer receber e quando.',
+  account: 'Acesse seus dados em qualquer aparelho.',
 }
 
 /** Finanças tem duas abas internas. */
@@ -121,6 +123,7 @@ export default function App() {
         {section === 'payables' && <BillWidget key="payable" kind="payable" />}
         {section === 'planning' && <PlanningWidget />}
         {section === 'alerts' && <AlertsWidget alerts={alerts} onOpen={setSection} />}
+        {section === 'account' && <AccountWidget />}
       </main>
     </div>
   )

@@ -1,5 +1,5 @@
-import { WEEKDAYS } from '../constants'
-import { addDays, parseISODate, toISODate } from './dates'
+import { WEEKDAYS } from '../constants.js'
+import { addDays, parseISODate, toISODate } from './dates.js'
 
 // Funções puras para tarefas e hábitos.
 //

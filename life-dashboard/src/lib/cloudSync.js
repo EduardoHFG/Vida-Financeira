@@ -1,0 +1,185 @@
+import { useAgendaStore } from '../store/useAgendaStore'
+import { useAlertStore } from '../store/useAlertStore'
+import { useAuthStore } from '../store/useAuthStore'
+import { useBenefitStore } from '../store/useBenefitStore'
+import { useFinanceStore } from '../store/useFinanceStore'
+import { useInvestmentStore } from '../store/useInvestmentStore'
+import { usePayableStore } from '../store/usePayableStore'
+import { usePlanStore } from '../store/usePlanStore'
+import { useReceivableStore } from '../store/useReceivableStore'
+import { useTaskStore } from '../store/useTaskStore'
+import { subscribePush, unsubscribePush } from './push'
+import { supabase } from './supabase'
+
+/**
+ * Sincronização com a nuvem.
+ * Cada store vira uma linha em `user_state` (um JSON por usuário e chave).
+ * Vale a alteração mais recente de cada store.
+ */
+const DOCS = [
+  { key: 'tasks', store: useTaskStore, fields: ['tasks'] },
+  { key: 'finance', store: useFinanceStore, fields: ['transactions'] },
+  { key: 'investments', store: useInvestmentStore, fields: ['investments'] },
+  { key: 'receivables', store: useReceivableStore, fields: ['items'] },
+  { key: 'payables', store: usePayableStore, fields: ['items'] },
+  { key: 'agenda', store: useAgendaStore, fields: ['appointments'] },
+  { key: 'benefits', store: useBenefitStore, fields: ['benefits', 'entries'] },
+  { key: 'plan', store: usePlanStore, fields: ['buckets'], settings: true },
+  { key: 'alerts', store: useAlertStore, fields: ['checkin', 'agenda', 'payables', 'receivables', 'dismissed'], settings: true },
+]
+
+const SYNCED_USER_KEY = 'life-dashboard:synced-user'
+const THEME_KEY = 'life-dashboard:theme'
+const SAVE_DELAY = 800
+
+let userId = null
+let started = false
+let syncing = false
+let applying = false
+let unsubscribers = []
+const timers = {}
+const dirty = new Set()
+const lastSeen = {}
+
+const setStatus = (syncStatus) => useAuthStore.setState({ syncStatus })
+const pick = (doc) => Object.fromEntries(doc.fields.map((field) => [field, doc.store.getState()[field]]))
+
+async function save(doc) {
+  clearTimeout(timers[doc.key])
+  if (!userId) return
+  const updated_at = new Date().toISOString()
+  setStatus('saving')
+  const { error } = await supabase.from('user_state').upsert({ user_id: userId, key: doc.key, data: pick(doc), updated_at })
+  if (error) {
+    setStatus('error')
+    return
+  }
+  dirty.delete(doc.key)
+  lastSeen[doc.key] = updated_at
+  if (dirty.size === 0) setStatus('saved')
+}
+
+function schedule(doc) {
+  dirty.add(doc.key)
+  clearTimeout(timers[doc.key])
+  timers[doc.key] = setTimeout(() => save(doc), SAVE_DELAY)
+}
+
+function apply(doc, row) {
+  applying = true
+  doc.store.setState(row.data)
+  applying = false
+  lastSeen[doc.key] = row.updated_at
+}
+
+/** Primeiro acesso neste aparelho com dados dos dois lados: a pessoa decide. */
+function shouldKeepCloud(rows) {
+  if (localStorage.getItem(SYNCED_USER_KEY) === userId || rows.length === 0) return true
+  const hasLocalData = DOCS.some((doc) => !doc.settings && doc.fields.some((field) => doc.store.getState()[field].length > 0))
+  if (!hasLocalData) return true
+  return confirm(
+    'Sua conta já tem dados salvos e este aparelho também.\n\nOK = usar os dados da conta (os deste aparelho serão substituídos)\nCancelar = enviar os dados deste aparelho (os da conta serão substituídos)',
+  )
+}
+
+async function firstSync() {
+  syncing = true
+  try {
+    await runFirstSync()
+  } finally {
+    syncing = false
+  }
+}
+
+async function runFirstSync() {
+  const { data: rows, error } = await supabase.from('user_state').select('key,data,updated_at').eq('user_id', userId)
+  if (error) {
+    setStatus('error') // tenta de novo quando a pessoa voltar para a aba
+    return
+  }
+
+  const keepCloud = shouldKeepCloud(rows)
+  for (const doc of DOCS) {
+    const row = rows.find((r) => r.key === doc.key)
+    if (row && keepCloud) apply(doc, row)
+    else await save(doc)
+  }
+
+  localStorage.setItem(SYNCED_USER_KEY, userId)
+  unsubscribers = DOCS.map((doc) =>
+    doc.store.subscribe((state, previous) => {
+      if (applying) return
+      if (doc.fields.some((field) => state[field] !== previous[field])) schedule(doc)
+    }),
+  )
+  started = true
+  setStatus('saved')
+
+  if (useAlertStore.getState().browser && Notification.permission === 'granted') {
+    subscribePush(userId).catch(() => {})
+  }
+}
+
+/** Traz o que mudou em outros aparelhos e reenvia o que tinha falhado. */
+async function refresh() {
+  if (!userId || document.visibilityState === 'hidden') return
+  if (!started) return syncing ? undefined : firstSync()
+
+  const { data: rows, error } = await supabase.from('user_state').select('key,data,updated_at').eq('user_id', userId)
+  if (error) return
+  for (const doc of DOCS) {
+    if (dirty.has(doc.key)) {
+      save(doc)
+      continue
+    }
+    const row = rows.find((r) => r.key === doc.key)
+    if (row && (!lastSeen[doc.key] || row.updated_at > lastSeen[doc.key])) apply(doc, row)
+  }
+}
+
+function startSync(user) {
+  userId = user.id
+  document.addEventListener('visibilitychange', refresh)
+  window.addEventListener('online', refresh)
+  firstSync()
+}
+
+function stopSync() {
+  document.removeEventListener('visibilitychange', refresh)
+  window.removeEventListener('online', refresh)
+  unsubscribers.forEach((unsubscribe) => unsubscribe())
+  unsubscribers = []
+  Object.values(timers).forEach(clearTimeout)
+  dirty.clear()
+  started = false
+  userId = null
+  setStatus('idle')
+}
+
+/** Acompanha a sessão. Sem Supabase configurado, apenas libera a tela. */
+export function initAuth() {
+  if (!supabase) {
+    useAuthStore.setState({ ready: true })
+    return
+  }
+  supabase.auth.onAuthStateChange((event, session) => {
+    // O Supabase pede para não chamar outras funções dele dentro deste callback.
+    setTimeout(() => {
+      const user = session?.user ?? null
+      useAuthStore.setState((state) => ({ user, ready: true, recovery: state.recovery || event === 'PASSWORD_RECOVERY' }))
+      if (user && user.id !== userId) startSync(user)
+      if (!user && userId) stopSync()
+    }, 0)
+  })
+}
+
+/** Salva o que falta, sai da conta e limpa os dados deste navegador. */
+export async function signOutAndClear() {
+  await Promise.all(DOCS.filter((doc) => dirty.has(doc.key)).map(save))
+  await unsubscribePush().catch(() => {})
+  await supabase.auth.signOut()
+  Object.keys(localStorage)
+    .filter((key) => key.startsWith('life-dashboard:') && key !== THEME_KEY)
+    .forEach((key) => localStorage.removeItem(key))
+  location.reload()
+}

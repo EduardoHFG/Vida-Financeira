@@ -34,7 +34,16 @@ export const NAV_ITEMS = [
   { id: 'payables', label: 'A pagar', icon: '📤' },
   { id: 'planning', label: 'Planejamento', icon: '🎯' },
   { id: 'alerts', label: 'Alertas', icon: '🔔' },
+  { id: 'account', label: 'Conta', icon: '👤' },
 ]
+
+/** Preferências iniciais de alerta (usadas no site e no envio pelo servidor). */
+export const DEFAULT_ALERT_SETTINGS = {
+  checkin: { enabled: true, time: '20:00', onlyHigh: false },
+  agenda: { enabled: true, time: '08:00', offsets: [7, 1, 0] },
+  payables: { enabled: true, time: '09:00', offsets: [3, 1, 0], overdue: true },
+  receivables: { enabled: true, time: '09:00', offsets: [1, 0], overdue: true },
+}
 
 /** Dias da semana (o número bate com Date.getDay(): 0 = domingo). */
 export const WEEKDAYS = [

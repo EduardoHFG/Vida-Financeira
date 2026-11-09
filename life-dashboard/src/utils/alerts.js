@@ -1,6 +1,6 @@
-import { daysBetween, formatDateBR, toISODate } from './dates'
-import { formatCurrency } from './finance'
-import { isTaskDone, tasksForDay } from './habits'
+import { daysBetween, formatDateBR, toISODate } from './dates.js'
+import { formatCurrency } from './finance.js'
+import { isTaskDone, tasksForDay } from './habits.js'
 
 const pad = (n) => String(n).padStart(2, '0')
 
