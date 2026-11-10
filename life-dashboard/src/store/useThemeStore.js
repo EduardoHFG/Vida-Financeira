@@ -1,5 +1,6 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
+import { mergeWith, sanitizeTheme } from '../utils/sanitize'
 
 /**
  * Store do tema (claro/escuro).
@@ -27,6 +28,7 @@ export const useThemeStore = create(
     }),
     {
       name: 'life-dashboard:theme', // chave usada no LocalStorage
+      merge: mergeWith(sanitizeTheme),
       // Ao recarregar a página, reaplica o tema que estava salvo.
       onRehydrateStorage: () => (state) => state && applyTheme(state.theme),
     },

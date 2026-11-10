@@ -2,28 +2,14 @@
 <html lang="pt-BR">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>📊</text></svg>" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <title>Vida Financeira</title>
-    <meta name="theme-color" content="#4f46e5" />
+    <meta name="description" content="Check-in de hábitos, agenda e finanças pessoais em um só lugar." />
+    <meta name="theme-color" content="#000000" />
+    <link rel="icon" href="/icon.svg" type="image/svg+xml" />
     <link rel="manifest" href="/manifest.webmanifest" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-
-    <!--
-      Aplica o tema salvo ANTES do React carregar.
-      Sem isso, a página piscaria branca por um instante no modo escuro.
-    -->
-    <script>
-      try {
-        const saved = JSON.parse(localStorage.getItem('life-dashboard:theme'))
-        const theme =
-          saved?.state?.theme ??
-          (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')
-        document.documentElement.classList.toggle('dark', theme === 'dark')
-      } catch (_) {}
-    </script>
+    <!-- Aplica o tema salvo antes do React carregar. -->
+    <script src="/theme-init.js"></script>
   </head>
   <body>
     <div id="root"></div>

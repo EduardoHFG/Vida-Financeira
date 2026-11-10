@@ -2,7 +2,9 @@ import { useState } from 'react'
 import { BILL_METHODS, BILL_RECURRENCES } from '../../constants'
 import { toISODate } from '../../utils/dates'
 import { formatCurrency } from '../../utils/finance'
+import { LIMITS, isFilled, isValidAmount, isValidISODate, isValidInstallments } from '../../utils/validation'
 import QuickAmounts from '../finance/QuickAmounts'
+import MoneyInput from '../ui/MoneyInput'
 
 /**
  * Formulário de conta a pagar/receber (criar e editar).
@@ -21,47 +23,60 @@ export default function BillForm({ config, initial, onSubmit }) {
   const [dueDate, setDueDate] = useState(initial?.dueDate ?? toISODate(new Date()))
   const [recurrence, setRecurrence] = useState('once')
   const [installments, setInstallments] = useState(2)
+  const [tried, setTried] = useState(false)
 
   const value = Number(amount)
   const count = recurrence === 'installments' ? Number(installments) : recurrence === 'monthly' ? 12 : 1
-  const canSubmit = from.trim() && value > 0 && dueDate && (recurrence !== 'installments' || count >= 2)
+  const errors = {
+    from: isFilled(from) ? null : 'Diga para quem ou de quem é.',
+    amount: isValidAmount(amount) ? null : 'Digite um valor maior que zero.',
+    dueDate: isValidISODate(dueDate) ? null : 'Escolha uma data válida.',
+    installments: recurrence !== 'installments' || isValidInstallments(installments) ? null : 'Use de 2 a 120 parcelas.',
+  }
+  const show = (field) => (tried ? errors[field] : null)
 
   const handleSubmit = (event) => {
     event.preventDefault()
-    if (canSubmit) onSubmit({ from, description, amount: value, category, method, dueDate, recurrence, installments })
+    setTried(true)
+    if (Object.values(errors).some(Boolean)) return
+    onSubmit({ from: from.trim(), description: description.trim(), amount: value, category, method, dueDate, recurrence, installments: Number(installments) })
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-3 rounded-2xl border border-slate-100 bg-slate-50/60 p-4 dark:border-slate-800 dark:bg-slate-800/30">
+    <form onSubmit={handleSubmit} className="space-y-4" noValidate>
       <div className="grid gap-3 sm:grid-cols-2">
         <div>
           <label className="label" htmlFor="bill-from">{config.partyLabel}</label>
-          <input id="bill-from" className="input" placeholder={config.partyPlaceholder} value={from} onChange={(e) => setFrom(e.target.value)} />
+          <input id="bill-from" className="input" placeholder={config.partyPlaceholder} maxLength={LIMITS.text} value={from} onChange={(e) => setFrom(e.target.value)} aria-invalid={Boolean(show('from')) || undefined} />
+          {show('from') && <p className="field-error">{show('from')}</p>}
         </div>
         <div>
           <label className="label" htmlFor="bill-desc">Descrição</label>
-          <input id="bill-desc" className="input" placeholder={config.descriptionPlaceholder} value={description} onChange={(e) => setDescription(e.target.value)} />
+          <input id="bill-desc" className="input" placeholder={config.descriptionPlaceholder} maxLength={LIMITS.text} value={description} onChange={(e) => setDescription(e.target.value)} />
         </div>
+      </div>
 
-        <div className="sm:col-span-2">
-          <label className="label" htmlFor="bill-amount">{recurrence === 'once' ? 'Valor' : 'Valor de cada parcela'}</label>
-          <div className="relative">
-            <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-sm font-medium text-slate-400">R$</span>
-            <input id="bill-amount" className="input tabular pl-10 text-base font-semibold" type="number" step="0.01" min="0" inputMode="decimal" placeholder="0,00" value={amount} onChange={(e) => setAmount(e.target.value)} />
-          </div>
-          <div className="mt-2">
-            <QuickAmounts value={amount} onChange={setAmount} />
-          </div>
+      <div>
+        <label className="label" htmlFor="bill-amount">{recurrence === 'once' ? 'Valor' : 'Valor de cada parcela'}</label>
+        <MoneyInput id="bill-amount" value={amount} onChange={setAmount} invalid={Boolean(show('amount'))} />
+        {show('amount') && <p className="field-error">{show('amount')}</p>}
+        <div className="mt-2">
+          <QuickAmounts value={amount} onChange={setAmount} />
         </div>
+      </div>
 
+      <div className="grid gap-3 sm:grid-cols-2">
         <div>
           <label className="label" htmlFor="bill-due">Vencimento {count > 1 && '(1ª parcela)'}</label>
-          <input id="bill-due" className="input" type="date" value={dueDate} onChange={(e) => setDueDate(e.target.value)} />
+          <input id="bill-due" className="input" type="date" value={dueDate} onChange={(e) => setDueDate(e.target.value)} aria-invalid={Boolean(show('dueDate')) || undefined} />
+          {show('dueDate') && <p className="field-error">{show('dueDate')}</p>}
         </div>
         <div>
           <label className="label" htmlFor="bill-cat">Categoria</label>
           <select id="bill-cat" className="input" value={category} onChange={(e) => setCategory(e.target.value)}>
-            {config.categories.map((c) => <option key={c}>{c}</option>)}
+            {config.categories.map((c) => (
+              <option key={c}>{c}</option>
+            ))}
           </select>
         </div>
       </div>
@@ -70,13 +85,7 @@ export default function BillForm({ config, initial, onSubmit }) {
         <span className="label">{config.methodLabel}</span>
         <div className="flex flex-wrap gap-1.5" role="group" aria-label={config.methodLabel}>
           {BILL_METHODS.map((m) => (
-            <button
-              key={m}
-              type="button"
-              onClick={() => setMethod(m)}
-              aria-pressed={method === m}
-              className={`chip ${method === m ? '!border-indigo-500 !bg-indigo-50 !text-indigo-700 dark:!bg-indigo-500/15 dark:!text-indigo-300' : ''}`}
-            >
+            <button key={m} type="button" onClick={() => setMethod(m)} aria-pressed={method === m} className="chip">
               {m}
             </button>
           ))}
@@ -98,20 +107,20 @@ export default function BillForm({ config, initial, onSubmit }) {
           {recurrence === 'installments' && (
             <div className="w-28">
               <label className="label" htmlFor="bill-inst">Nº de parcelas</label>
-              <input id="bill-inst" className="input" type="number" min="2" max="120" value={installments} onChange={(e) => setInstallments(e.target.value)} />
+              <input id="bill-inst" className="input" type="number" inputMode="numeric" min={LIMITS.minInstallments} max={LIMITS.maxInstallments} value={installments} onChange={(e) => setInstallments(e.target.value)} aria-invalid={Boolean(show('installments')) || undefined} />
             </div>
           )}
         </div>
       )}
+      {show('installments') && <p className="field-error">{show('installments')}</p>}
 
-      {count > 1 && value > 0 && (
-        <p className="text-xs text-slate-500">
-          Serão criadas <strong>{count}</strong> parcelas de <strong>{formatCurrency(value)}</strong>, total de{' '}
-          <strong>{formatCurrency(value * count)}</strong>.
+      {count > 1 && value > 0 && !errors.installments && (
+        <p className="text-sm text-ink/75">
+          Serão criadas <strong>{count}</strong> parcelas de <strong>{formatCurrency(value)}</strong>, total de <strong>{formatCurrency(value * count)}</strong>.
         </p>
       )}
 
-      <button type="submit" disabled={!canSubmit} className="btn-primary w-full">
+      <button type="submit" className="btn-primary w-full">
         {initial ? 'Salvar alterações' : config.addLabel}
       </button>
     </form>

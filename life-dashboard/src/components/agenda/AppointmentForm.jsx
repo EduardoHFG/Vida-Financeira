@@ -1,6 +1,7 @@
 import { useState } from 'react'
+import { LIMITS, isFilled, isValidISODate, isValidTime } from '../../utils/validation'
 
-/** Criar ou editar um compromisso. */
+/** Criar ou editar um compromisso. O primeiro campo recebe o foco ao abrir (feito pelo Modal). */
 export default function AppointmentForm({ initial, defaultDate, onSubmit }) {
   const [title, setTitle] = useState(initial?.title ?? '')
   const [date, setDate] = useState(initial?.date ?? defaultDate)
@@ -8,42 +9,54 @@ export default function AppointmentForm({ initial, defaultDate, onSubmit }) {
   const [location, setLocation] = useState(initial?.location ?? '')
   const [notes, setNotes] = useState(initial?.notes ?? '')
   const [alert, setAlert] = useState(initial?.alert ?? true)
-  const canSubmit = title.trim() && date
+  const [tried, setTried] = useState(false)
+
+  const errors = {
+    title: isFilled(title) ? null : 'Escreva o nome do compromisso.',
+    date: isValidISODate(date) ? null : 'Escolha uma data válida.',
+    time: isValidTime(time) ? null : 'Horário inválido.',
+  }
+  const show = (field) => (tried ? errors[field] : null)
 
   const handleSubmit = (event) => {
     event.preventDefault()
-    if (canSubmit) onSubmit({ title: title.trim(), date, time, location: location.trim(), notes: notes.trim(), alert })
+    setTried(true)
+    if (Object.values(errors).some(Boolean)) return
+    onSubmit({ title: title.trim(), date, time, location: location.trim(), notes: notes.trim(), alert })
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-3">
+    <form onSubmit={handleSubmit} className="space-y-4" noValidate>
       <div>
         <label className="label" htmlFor="ap-title">Compromisso</label>
-        <input id="ap-title" className="input" placeholder="Ex.: Consulta no dentista" value={title} onChange={(e) => setTitle(e.target.value)} autoFocus />
+        <input id="ap-title" className="input" placeholder="Ex.: Consulta no dentista" maxLength={LIMITS.title} value={title} onChange={(e) => setTitle(e.target.value)} aria-invalid={Boolean(show('title')) || undefined} />
+        {show('title') && <p className="field-error">{show('title')}</p>}
       </div>
       <div className="grid gap-3 sm:grid-cols-2">
         <div>
           <label className="label" htmlFor="ap-date">Dia</label>
-          <input id="ap-date" className="input" type="date" value={date} onChange={(e) => setDate(e.target.value)} />
+          <input id="ap-date" className="input" type="date" value={date} onChange={(e) => setDate(e.target.value)} aria-invalid={Boolean(show('date')) || undefined} />
+          {show('date') && <p className="field-error">{show('date')}</p>}
         </div>
         <div>
           <label className="label" htmlFor="ap-time">Horário (opcional)</label>
-          <input id="ap-time" className="input" type="time" value={time} onChange={(e) => setTime(e.target.value)} />
+          <input id="ap-time" className="input" type="time" value={time} onChange={(e) => setTime(e.target.value)} aria-invalid={Boolean(show('time')) || undefined} />
+          {show('time') && <p className="field-error">{show('time')}</p>}
         </div>
       </div>
       <div>
         <label className="label" htmlFor="ap-loc">Local (opcional)</label>
-        <input id="ap-loc" className="input" value={location} onChange={(e) => setLocation(e.target.value)} />
+        <input id="ap-loc" className="input" maxLength={LIMITS.text} value={location} onChange={(e) => setLocation(e.target.value)} />
       </div>
       <div>
         <label className="label" htmlFor="ap-notes">Observações (opcional)</label>
-        <textarea id="ap-notes" className="input min-h-20" value={notes} onChange={(e) => setNotes(e.target.value)} />
+        <textarea id="ap-notes" className="input min-h-24 py-3" maxLength={LIMITS.notes} value={notes} onChange={(e) => setNotes(e.target.value)} />
       </div>
-      <label className="flex items-center gap-2 text-sm">
-        <input type="checkbox" className="h-4 w-4 accent-indigo-600" checked={alert} onChange={(e) => setAlert(e.target.checked)} />
+      <label className="flex min-h-11 cursor-pointer items-center gap-3 text-base">
+        <input type="checkbox" className="h-5 w-5 accent-highlight" checked={alert} onChange={(e) => setAlert(e.target.checked)} />
         Receber alertas deste compromisso
       </label>
-      <button type="submit" disabled={!canSubmit} className="btn-primary w-full">{initial ? 'Salvar alterações' : 'Adicionar compromisso'}</button>
+      <button type="submit" className="btn-primary w-full">{initial ? 'Salvar alterações' : 'Adicionar compromisso'}</button>
     </form>
   )
 }

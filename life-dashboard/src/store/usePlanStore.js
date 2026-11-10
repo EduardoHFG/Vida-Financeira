@@ -1,5 +1,6 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
+import { mergeWith, sanitizePlan } from '../utils/sanitize'
 
 /**
  * Divisão da renda em porcentagens.
@@ -25,6 +26,6 @@ export const usePlanStore = create(
         set((s) => ({ buckets: s.buckets.map((b) => (b.id === id ? { ...b, ...patch } : b)) })),
       deleteBucket: (id) => set((s) => ({ buckets: s.buckets.filter((b) => b.id !== id) })),
     }),
-    { name: 'life-dashboard:plan' },
+    { name: 'life-dashboard:plan', merge: mergeWith(sanitizePlan) },
   ),
 )

@@ -1,5 +1,6 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
+import { mergeWith, sanitizeFinance } from '../utils/sanitize'
 
 /**
  * Store financeira.
@@ -64,6 +65,6 @@ export const useFinanceStore = create(
       deleteTransaction: (id) =>
         set((state) => ({ transactions: state.transactions.filter((t) => t.id !== id) })),
     }),
-    { name: 'life-dashboard:finance' },
+    { name: 'life-dashboard:finance', merge: mergeWith(sanitizeFinance) },
   ),
 )

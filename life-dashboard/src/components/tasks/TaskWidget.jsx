@@ -1,8 +1,13 @@
+import { AnimatePresence } from 'motion/react'
+import { ChevronLeft, ChevronRight, ListChecks } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { PRIORITIES, TASK_CATEGORIES, WEEKDAYS } from '../../constants'
+import { removeWithUndo } from '../../lib/undo'
 import { useTaskStore } from '../../store/useTaskStore'
+import { toast } from '../../store/useToastStore'
 import { addDays, formatDateBR, parseISODate, startOfWeek, toISODate } from '../../utils/dates'
 import { getRecurrence, getStreak, isTaskDone, tasksForDay } from '../../utils/habits'
+import ConfirmDialog from '../ui/ConfirmDialog'
 import Modal from '../ui/Modal'
 import TaskForm from './TaskForm'
 import TaskItem from './TaskItem'
@@ -28,7 +33,7 @@ function WeekStrip({ tasks, selected, today, onSelect }) {
         const list = tasksForDay(tasks, iso, today)
         const done = list.filter((t) => isTaskDone(t, iso)).length
         const isSelected = iso === selected
-        const dot = list.length === 0 ? 'bg-transparent' : done === list.length ? 'bg-emerald-400' : iso <= today ? 'bg-amber-400' : 'bg-slate-300 dark:bg-slate-600'
+        const dot = list.length === 0 ? 'bg-transparent' : done === list.length ? 'bg-data-in' : iso <= today ? 'bg-warn' : 'bg-ink/25'
         return (
           <button
             key={iso}
@@ -36,15 +41,13 @@ function WeekStrip({ tasks, selected, today, onSelect }) {
             onClick={() => onSelect(iso)}
             aria-pressed={isSelected}
             aria-label={`${formatDateBR(iso)}: ${done} de ${list.length} concluídas`}
-            className={`flex flex-col items-center gap-1 rounded-xl py-2 text-xs font-semibold transition ${
-              isSelected
-                ? 'bg-gradient-to-b from-indigo-600 to-violet-600 text-white shadow-md shadow-indigo-500/25'
-                : `hover:bg-slate-100 dark:hover:bg-slate-800 ${iso === today ? 'text-indigo-600 dark:text-indigo-400' : 'text-slate-500'}`
+            className={`flex min-h-16 flex-col items-center justify-center gap-1 rounded-2xl text-sm font-semibold transition duration-200 ease-soft active:scale-95 ${
+              isSelected ? 'bg-ink text-canvas' : `hover:bg-ink/[.06] ${iso === today ? 'text-ink' : 'text-muted'}`
             }`}
           >
-            <span className="text-[11px] font-medium opacity-80">{WEEKDAYS[date.getDay()].label}</span>
-            <span className="text-sm">{date.getDate()}</span>
-            <span className={`h-1.5 w-1.5 rounded-full ${dot}`} />
+            <span className="text-xs font-medium opacity-80">{WEEKDAYS[date.getDay()].label}</span>
+            <span className="tabular text-base">{date.getDate()}</span>
+            <span className={`h-1.5 w-1.5 rounded-full ${dot}`} aria-hidden="true" />
           </button>
         )
       })}
@@ -53,7 +56,7 @@ function WeekStrip({ tasks, selected, today, onSelect }) {
 }
 
 /**
- * Check-in: permite navegar pelos dias anteriores e próximos.
+ * Check-in: tarefas e hábitos de cada dia, com navegação pelos dias anteriores e próximos.
  * Componente "container": conecta a store aos componentes visuais.
  */
 export default function TaskWidget() {
@@ -61,8 +64,6 @@ export default function TaskWidget() {
   const addTask = useTaskStore((s) => s.addTask)
   const updateTask = useTaskStore((s) => s.updateTask)
   const toggleTask = useTaskStore((s) => s.toggleTask)
-  const deleteTask = useTaskStore((s) => s.deleteTask)
-  const clearCompleted = useTaskStore((s) => s.clearCompleted)
 
   const today = toISODate(new Date())
 
@@ -71,6 +72,7 @@ export default function TaskWidget() {
   const [status, setStatus] = useState('all')
   const [category, setCategory] = useState('all')
   const [editing, setEditing] = useState(null)
+  const [confirming, setConfirming] = useState(null)
 
   const dayTasks = useMemo(() => tasksForDay(tasks, selected, today), [tasks, selected, today])
 
@@ -90,60 +92,91 @@ export default function TaskWidget() {
 
   const pending = dayTasks.filter((t) => !isTaskDone(t, selected))
   const doneCount = dayTasks.length - pending.length
-  const hasClearable = tasks.some((t) => (t.recurrence ?? 'once') === 'once' && t.completed)
+  const hasClearable = tasks.some((t) => getRecurrence(t) === 'once' && t.completed)
   const isToday = selected === today
   const isFuture = selected > today
   const dayTitle = isToday ? 'Check-in de hoje' : `Check-in de ${formatDateBR(selected)}`
   const moveWeek = (delta) => setSelected(toISODate(addDays(parseISODate(selected), delta * 7)))
 
+  const remove = (task) =>
+    removeWithUndo(`Excluído: ${task.title}`, [{ store: useTaskStore, field: 'tasks', match: (t) => t.id === task.id }])
+
+  /** Hábito com histórico pede confirmação; o resto é excluído na hora, com "Desfazer". */
+  const requestDelete = (task) => {
+    const hasHistory = getRecurrence(task) !== 'once' && Object.keys(task.completions ?? {}).length > 0
+    if (hasHistory) setConfirming(task)
+    else remove(task)
+  }
+
+  const clearCompleted = () =>
+    removeWithUndo('Tarefas concluídas removidas', [
+      { store: useTaskStore, field: 'tasks', match: (t) => getRecurrence(t) === 'once' && t.completed },
+    ])
+
   return (
-    <section className="card space-y-4" aria-labelledby="tasks-title">
-      <header className="flex flex-wrap items-center justify-between gap-2">
-        <h2 id="tasks-title" className="card-title">
-          <span className="icon-badge bg-sky-100 dark:bg-sky-500/15">✅</span>
+    <section id="checkin" tabIndex={-1} className="card scroll-mt-6 space-y-5 outline-none" aria-labelledby="tasks-title">
+      <header className="flex flex-wrap items-center justify-between gap-3">
+        <h3 id="tasks-title" className="card-title">
+          <span className="icon-badge">
+            <ListChecks size={20} aria-hidden="true" />
+          </span>
           {dayTitle}
-        </h2>
-        <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+        </h3>
+        <span className="badge tile tabular px-3 py-1 text-sm">
           {doneCount}/{dayTasks.length} concluídas
         </span>
       </header>
 
       <div className="space-y-2">
         <div className="flex items-center justify-between gap-2">
-          <button type="button" className="btn-ghost" onClick={() => moveWeek(-1)}>‹ Semana anterior</button>
-          {!isToday && <button type="button" className="btn-ghost font-semibold text-indigo-600 dark:text-indigo-400" onClick={() => setSelected(today)}>Hoje</button>}
-          <button type="button" className="btn-ghost" onClick={() => moveWeek(1)}>Próxima ›</button>
+          <button type="button" className="btn-ghost" onClick={() => moveWeek(-1)}>
+            <ChevronLeft size={18} aria-hidden="true" />
+            Semana anterior
+          </button>
+          {!isToday && (
+            <button type="button" className="btn-ghost font-semibold text-ink" onClick={() => setSelected(today)}>
+              Hoje
+            </button>
+          )}
+          <button type="button" className="btn-ghost" onClick={() => moveWeek(1)}>
+            Próxima
+            <ChevronRight size={18} aria-hidden="true" />
+          </button>
         </div>
         <WeekStrip tasks={tasks} selected={selected} today={today} onSelect={setSelected} />
       </div>
 
       {/* O que falta para fechar o dia */}
       {dayTasks.length > 0 && pending.length > 0 && !isFuture && (
-        <div className="rounded-2xl border border-amber-200 bg-amber-50 p-3 dark:border-amber-500/20 dark:bg-amber-500/10" role="status">
-          <p className="text-sm font-semibold text-amber-800 dark:text-amber-300">
-            ⏳ {pending.length === 1 ? 'Falta 1' : `Faltam ${pending.length}`} para finalizar {isToday ? 'hoje' : 'esse dia'}
+        <div className="rounded-3xl border border-warn/30 bg-warn/10 p-4" role="status">
+          <p className="text-base font-semibold text-warn">
+            {pending.length === 1 ? 'Falta 1' : `Faltam ${pending.length}`} para finalizar {isToday ? 'hoje' : 'esse dia'}
           </p>
-          <p className="mt-0.5 text-xs text-amber-700 dark:text-amber-400">{pending.map((t) => t.title).join(' · ')}</p>
+          <p className="mt-1 text-sm text-ink/75">{pending.map((t) => t.title).join(' · ')}</p>
         </div>
       )}
       {dayTasks.length > 0 && pending.length === 0 && (
-        <p className="rounded-2xl bg-emerald-50 p-3 text-sm font-semibold text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300" role="status">
-          🎉 Tudo concluído {isToday ? 'hoje' : 'nesse dia'}!
+        <p className="rounded-3xl bg-data-in/10 p-4 text-base font-semibold text-gain" role="status">
+          Tudo concluído {isToday ? 'hoje' : 'nesse dia'}!
         </p>
       )}
 
-      <TaskForm onSubmit={addTask} defaultDate={selected} />
+      <TaskForm
+        onSubmit={(data) => {
+          addTask(data)
+          toast(data.recurrence === 'once' ? 'Tarefa adicionada' : 'Hábito criado')
+        }}
+        defaultDate={selected}
+      />
 
       <div className="flex flex-wrap items-center gap-2">
-        {STATUS_FILTERS.map((f) => (
-          <button
-            key={f.value}
-            onClick={() => setStatus(f.value)}
-            className={`btn-ghost ${status === f.value ? 'bg-indigo-50 font-semibold text-indigo-700 dark:bg-indigo-500/15 dark:text-indigo-300' : ''}`}
-          >
-            {f.label}
-          </button>
-        ))}
+        <div className="segmented" role="group" aria-label="Filtrar por situação">
+          {STATUS_FILTERS.map((f) => (
+            <button key={f.value} aria-pressed={status === f.value} onClick={() => setStatus(f.value)}>
+              {f.label}
+            </button>
+          ))}
+        </div>
 
         <select className="input ml-auto w-auto" value={category} onChange={(e) => setCategory(e.target.value)} aria-label="Filtrar por categoria">
           <option value="all">Todas as categorias</option>
@@ -154,27 +187,29 @@ export default function TaskWidget() {
       </div>
 
       {visibleTasks.length === 0 ? (
-        <p className="empty">Nada por aqui 🎉</p>
+        <p className="empty">{dayTasks.length === 0 ? 'Nada para esse dia. Crie seu primeiro hábito no campo acima.' : 'Nada nesse filtro.'}</p>
       ) : (
-        <ul className="space-y-1">
-          {visibleTasks.map((task) => (
-            <TaskItem
-              key={task.id}
-              task={task}
-              day={selected}
-              done={isTaskDone(task, selected)}
-              locked={isFuture && getRecurrence(task) !== 'once'}
-              streak={getStreak(task, today)}
-              onToggle={(id) => toggleTask(id, selected)}
-              onEdit={setEditing}
-              onDelete={deleteTask}
-            />
-          ))}
+        <ul className="-mx-1 space-y-1">
+          <AnimatePresence initial={false}>
+            {visibleTasks.map((task) => (
+              <TaskItem
+                key={task.id}
+                task={task}
+                day={selected}
+                done={isTaskDone(task, selected)}
+                locked={isFuture && getRecurrence(task) !== 'once'}
+                streak={getStreak(task, today)}
+                onToggle={(id) => toggleTask(id, selected)}
+                onEdit={setEditing}
+                onDelete={requestDelete}
+              />
+            ))}
+          </AnimatePresence>
         </ul>
       )}
 
       {hasClearable && (
-        <button onClick={clearCompleted} className="btn-ghost text-xs">
+        <button onClick={clearCompleted} className="btn-ghost">
           Limpar tarefas concluídas
         </button>
       )}
@@ -186,9 +221,19 @@ export default function TaskWidget() {
             onSubmit={(data) => {
               updateTask(editing.id, data)
               setEditing(null)
+              toast('Alterações salvas')
             }}
           />
         </Modal>
+      )}
+
+      {confirming && (
+        <ConfirmDialog
+          title="Excluir hábito?"
+          message={`"${confirming.title}" tem ${Object.keys(confirming.completions).length} dia(s) de histórico. Ao excluir, esse histórico também é apagado.`}
+          actions={[{ label: 'Excluir hábito', tone: 'danger', onClick: () => remove(confirming) }]}
+          onClose={() => setConfirming(null)}
+        />
       )}
     </section>
   )

@@ -1,5 +1,6 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
+import { mergeWith, sanitizeAgenda } from '../utils/sanitize'
 
 /**
  * Compromissos da agenda.
@@ -19,6 +20,6 @@ export const useAgendaStore = create(
       deleteAppointment: (id) =>
         set((state) => ({ appointments: state.appointments.filter((a) => a.id !== id) })),
     }),
-    { name: 'life-dashboard:agenda' },
+    { name: 'life-dashboard:agenda', merge: mergeWith(sanitizeAgenda) },
   ),
 )

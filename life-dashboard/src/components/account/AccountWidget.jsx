@@ -1,7 +1,11 @@
+import { Cloud, LogOut, UserRound } from 'lucide-react'
 import { useState } from 'react'
 import { signOutAndClear } from '../../lib/cloudSync'
 import { supabase } from '../../lib/supabase'
 import { useAuthStore } from '../../store/useAuthStore'
+import { useProfileStore } from '../../store/useProfileStore'
+import { toast } from '../../store/useToastStore'
+import { LIMITS } from '../../utils/validation'
 
 const MODES = {
   login: { title: 'Entrar', action: 'Entrar' },
@@ -41,7 +45,7 @@ function NewPasswordForm() {
     <form onSubmit={handleSubmit} className="space-y-3">
       <h3 className="text-sm font-semibold">Defina sua nova senha</h3>
       <input className="input" type="password" autoComplete="new-password" minLength={6} required placeholder="Nova senha" aria-label="Nova senha" value={password} onChange={(e) => setPassword(e.target.value)} />
-      {error && <p className="text-sm text-red-600 dark:text-red-400" role="alert">{error}</p>}
+      {error && <p className="text-sm text-loss" role="alert">{error}</p>}
       <button className="btn-primary w-full">Salvar senha</button>
     </form>
   )
@@ -99,8 +103,8 @@ function AuthForm() {
           <input id="auth-password" className="input" type="password" autoComplete={mode === 'login' ? 'current-password' : 'new-password'} minLength={6} required value={password} onChange={(e) => setPassword(e.target.value)} />
         </div>
       )}
-      {error && <p className="text-sm text-red-600 dark:text-red-400" role="alert">{error}</p>}
-      {info && <p className="text-sm text-emerald-700 dark:text-emerald-400" role="status">{info}</p>}
+      {error && <p className="text-sm text-loss" role="alert">{error}</p>}
+      {info && <p className="text-sm text-gain" role="status">{info}</p>}
       <button className="btn-primary w-full" disabled={busy}>{busy ? 'Aguarde…' : MODES[mode].action}</button>
       <button type="button" className="btn-ghost w-full text-xs" onClick={() => switchMode(mode === 'forgot' ? 'login' : 'forgot')}>
         {mode === 'forgot' ? 'Voltar para o login' : 'Esqueci minha senha'}
@@ -109,7 +113,34 @@ function AuthForm() {
   )
 }
 
-/** Tela da conta: login, situação da sincronização e saída. */
+/** Seu nome: usado na saudação e no avatar. Funciona com ou sem conta. */
+function ProfileName() {
+  const name = useProfileStore((s) => s.name)
+  const setName = useProfileStore((s) => s.setName)
+  const [draft, setDraft] = useState(name)
+
+  const handleSubmit = (event) => {
+    event.preventDefault()
+    setName(draft.trim())
+    toast('Nome salvo')
+  }
+
+  return (
+    <form onSubmit={handleSubmit} className="space-y-2">
+      <label className="label" htmlFor="profile-name">
+        Como quer ser chamado(a)?
+      </label>
+      <div className="flex gap-2">
+        <input id="profile-name" className="input" placeholder="Seu nome" maxLength={LIMITS.name} value={draft} onChange={(e) => setDraft(e.target.value)} autoComplete="given-name" />
+        <button type="submit" className="btn-outline shrink-0">
+          Salvar
+        </button>
+      </div>
+    </form>
+  )
+}
+
+/** Tela da conta: nome, login, situação da sincronização e saída. */
 export default function AccountWidget() {
   const user = useAuthStore((s) => s.user)
   const ready = useAuthStore((s) => s.ready)
@@ -118,42 +149,60 @@ export default function AccountWidget() {
   const [leaving, setLeaving] = useState(false)
 
   return (
-    <section className="card mx-auto max-w-md space-y-4" aria-label="Conta">
-      <h2 className="card-title"><span className="icon-badge bg-indigo-100 dark:bg-indigo-500/15">👤</span>Sua conta</h2>
+    <div className="grid items-start gap-6 lg:grid-cols-2">
+      <section className="card space-y-4" aria-labelledby="profile-title">
+        <h3 id="profile-title" className="card-title">
+          <span className="icon-badge">
+            <UserRound size={20} aria-hidden="true" />
+          </span>
+          Perfil
+        </h3>
+        <ProfileName />
+      </section>
 
-      {!supabase ? (
-        <p className="empty px-4">A conta online ainda não foi ativada neste site. Seus dados continuam salvos neste navegador.</p>
-      ) : !ready ? (
-        <p className="empty">Carregando…</p>
-      ) : recovery ? (
-        <NewPasswordForm />
-      ) : user ? (
-        <div className="space-y-3">
-          <div className="stat">
-            <p className="stat-label">Conectado como</p>
-            <p className="mt-1 break-all text-sm font-semibold">{user.email}</p>
+      <section className="card space-y-4" aria-labelledby="account-title">
+        <h3 id="account-title" className="card-title">
+          <span className="icon-badge">
+            <Cloud size={20} aria-hidden="true" />
+          </span>
+          Dados na nuvem
+        </h3>
+
+        {!supabase ? (
+          <p className="empty px-4">A conta online ainda não foi ativada neste site. Seus dados continuam salvos neste navegador.</p>
+        ) : !ready ? (
+          <p className="empty">Carregando…</p>
+        ) : recovery ? (
+          <NewPasswordForm />
+        ) : user ? (
+          <div className="space-y-4">
+            <div className="stat">
+              <p className="stat-label">Conectado como</p>
+              <p className="mt-1 break-all text-base font-semibold">{user.email}</p>
+            </div>
+            <p className={`text-base ${syncStatus === 'error' ? 'text-loss' : 'text-ink/75'}`} role="status">
+              {STATUS[syncStatus]}
+            </p>
+            <button
+              className="btn-outline w-full"
+              disabled={leaving}
+              onClick={() => {
+                setLeaving(true)
+                signOutAndClear()
+              }}
+            >
+              <LogOut size={18} aria-hidden="true" />
+              {leaving ? 'Saindo…' : 'Sair da conta'}
+            </button>
+            <p className="text-sm text-muted">Ao sair, os dados são removidos deste navegador e continuam guardados na sua conta.</p>
           </div>
-          <p className={`text-sm ${syncStatus === 'error' ? 'text-red-600 dark:text-red-400' : 'text-slate-500 dark:text-slate-400'}`} role="status">
-            {STATUS[syncStatus]}
-          </p>
-          <button
-            className="btn-outline w-full"
-            disabled={leaving}
-            onClick={() => {
-              setLeaving(true)
-              signOutAndClear()
-            }}
-          >
-            {leaving ? 'Saindo…' : 'Sair da conta'}
-          </button>
-          <p className="text-xs text-slate-400">Ao sair, os dados são removidos deste navegador e continuam guardados na sua conta.</p>
-        </div>
-      ) : (
-        <>
-          <p className="text-sm text-slate-500 dark:text-slate-400">Entre para ver seus dados em qualquer aparelho e receber avisos com o site fechado.</p>
-          <AuthForm />
-        </>
-      )}
-    </section>
+        ) : (
+          <>
+            <p className="text-base text-ink/75">Entre para ver seus dados em qualquer aparelho e receber avisos com o site fechado.</p>
+            <AuthForm />
+          </>
+        )}
+      </section>
+    </div>
   )
 }

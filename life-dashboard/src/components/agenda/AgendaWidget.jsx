@@ -1,12 +1,17 @@
+import { AnimatePresence, m } from 'motion/react'
+import { BellOff, CalendarDays, MapPin, Pencil, Plus, Trash2 } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { WEEKDAYS } from '../../constants'
+import { removeWithUndo } from '../../lib/undo'
 import { useAgendaStore } from '../../store/useAgendaStore'
+import { toast } from '../../store/useToastStore'
 import { addDays, daysBetween, endOfMonth, formatDateBR, parseISODate, startOfMonth, toISODate } from '../../utils/dates'
 import Modal from '../ui/Modal'
 import MonthNav from '../ui/MonthNav'
+import { itemMotion } from '../ui/motion'
 import AppointmentForm from './AppointmentForm'
 
-const byDateTime = (a, b) => `${a.date}${a.time}`.localeCompare(`${b.date}${b.time}`)
+const byDateTime = (a, b) => `${a.date}${a.time ?? ''}`.localeCompare(`${b.date}${b.time ?? ''}`)
 
 /** Dias exibidos no calendário: do domingo antes do dia 1 ao sábado depois do último. */
 function calendarDays(month) {
@@ -19,39 +24,80 @@ function calendarDays(month) {
 
 function AppointmentRow({ item, onEdit, onDelete, showDate = false }) {
   return (
-    <li className="group flex items-start gap-3 rounded-2xl px-2 py-2.5 transition hover:bg-slate-50 dark:hover:bg-slate-800/50">
-      <span className="tabular mt-0.5 w-12 shrink-0 text-xs font-bold text-indigo-600 dark:text-indigo-400">{item.time || 'Dia todo'}</span>
+    <m.li {...itemMotion} className="list-row group flex items-start gap-3 px-2 py-3">
+      <span className="tabular mt-0.5 w-14 shrink-0 text-sm font-semibold">{item.time || 'Dia todo'}</span>
       <div className="min-w-0 flex-1">
-        <p className="text-sm font-semibold">{item.title}{item.alert === false && <span className="ml-1.5" title="Sem alertas">🔕</span>}</p>
-        <p className="text-xs text-slate-400">{[showDate && formatDateBR(item.date), item.location].filter(Boolean).join(' · ')}</p>
-        {item.notes && <p className="mt-0.5 whitespace-pre-line text-xs text-slate-500 dark:text-slate-400">{item.notes}</p>}
+        <p className="flex items-center gap-1.5 text-base font-semibold">
+          {item.title}
+          {item.alert === false && (
+            <>
+              <BellOff size={14} className="text-muted" aria-hidden="true" />
+              <span className="sr-only">(sem alertas)</span>
+            </>
+          )}
+        </p>
+        <p className="flex flex-wrap items-center gap-x-2 text-sm text-muted">
+          {showDate && <span>{formatDateBR(item.date)}</span>}
+          {item.location && (
+            <span className="inline-flex items-center gap-1">
+              <MapPin size={13} aria-hidden="true" />
+              {item.location}
+            </span>
+          )}
+        </p>
+        {item.notes && <p className="mt-1 whitespace-pre-line text-sm text-ink/75">{item.notes}</p>}
       </div>
-      {onEdit && <button className="edit-btn" title="Editar" aria-label={`Editar ${item.title}`} onClick={() => onEdit(item)}>✎</button>}
-      {onDelete && <button className="delete-btn" title="Excluir" aria-label={`Excluir ${item.title}`} onClick={() => onDelete(item.id)}>✕</button>}
-    </li>
+      {onEdit && (
+        <button className="edit-btn" title="Editar" aria-label={`Editar ${item.title}`} onClick={() => onEdit(item)}>
+          <Pencil size={16} aria-hidden="true" />
+        </button>
+      )}
+      {onDelete && (
+        <button className="delete-btn" title="Excluir" aria-label={`Excluir ${item.title}`} onClick={() => onDelete(item)}>
+          <Trash2 size={16} aria-hidden="true" />
+        </button>
+      )}
+    </m.li>
   )
 }
 
-/** Próximos compromissos, para a visão geral. */
+/** Próximos compromissos, para a área "Hoje". */
 export function UpcomingAppointments({ onOpen }) {
   const appointments = useAgendaStore((s) => s.appointments)
   const today = toISODate(new Date())
   const next = useMemo(() => appointments.filter((a) => a.date >= today).sort(byDateTime).slice(0, 4), [appointments, today])
 
   return (
-    <section className="card space-y-3" aria-label="Próximos compromissos">
+    <section className="card space-y-4" aria-labelledby="upcoming-title">
       <header className="flex items-center justify-between gap-3">
-        <h2 className="card-title"><span className="icon-badge bg-sky-100 dark:bg-sky-500/15">📅</span>Próximos compromissos</h2>
-        <button onClick={onOpen} className="btn-ghost text-xs font-semibold text-indigo-600 dark:text-indigo-400">Abrir agenda →</button>
+        <h3 id="upcoming-title" className="card-title">
+          <span className="icon-badge">
+            <CalendarDays size={20} aria-hidden="true" />
+          </span>
+          Próximos compromissos
+        </h3>
       </header>
-      {next.length === 0 ? <p className="empty">Nenhum compromisso marcado.</p> : <ul className="-mx-2">{next.map((a) => <AppointmentRow key={a.id} item={a} showDate />)}</ul>}
+      {next.length === 0 ? (
+        <p className="empty">Nenhum compromisso marcado.</p>
+      ) : (
+        <ul className="-mx-2">
+          <AnimatePresence initial={false}>
+            {next.map((a) => (
+              <AppointmentRow key={a.id} item={a} showDate />
+            ))}
+          </AnimatePresence>
+        </ul>
+      )}
+      <button onClick={onOpen} className="btn-outline w-full">
+        Abrir agenda
+      </button>
     </section>
   )
 }
 
 /** Agenda completa: calendário do mês e compromissos do dia escolhido. */
 export default function AgendaWidget() {
-  const { appointments, addAppointment, updateAppointment, deleteAppointment } = useAgendaStore()
+  const { appointments, addAppointment, updateAppointment } = useAgendaStore()
   const today = toISODate(new Date())
   const [month, setMonth] = useState(() => startOfMonth(new Date()))
   const [selected, setSelected] = useState(today)
@@ -74,16 +120,29 @@ export default function AgendaWidget() {
     if (!iso.startsWith(monthPrefix)) setMonth(startOfMonth(parseISODate(iso)))
   }
 
+  const remove = (item) =>
+    removeWithUndo(`Excluído: ${item.title}`, [{ store: useAgendaStore, field: 'appointments', match: (a) => a.id === item.id }])
+
   return (
     <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
       <section className="card space-y-4" aria-label="Calendário">
         <header className="flex flex-wrap items-center justify-between gap-2">
           <MonthNav value={month} onChange={setMonth} />
-          <button className="btn-ghost text-xs font-semibold text-indigo-600 dark:text-indigo-400" onClick={() => { setMonth(startOfMonth(new Date())); setSelected(today) }}>Hoje</button>
+          <button
+            className="btn-ghost font-semibold text-ink"
+            onClick={() => {
+              setMonth(startOfMonth(new Date()))
+              setSelected(today)
+            }}
+          >
+            Hoje
+          </button>
         </header>
 
-        <div className="grid grid-cols-7 gap-1 text-center text-[11px] font-semibold uppercase text-slate-400">
-          {WEEKDAYS.map((d) => <span key={d.value}>{d.label}</span>)}
+        <div className="grid grid-cols-7 gap-1 text-center text-xs font-semibold uppercase text-muted" aria-hidden="true">
+          {WEEKDAYS.map((d) => (
+            <span key={d.value}>{d.label}</span>
+          ))}
         </div>
         <div className="grid grid-cols-7 gap-1">
           {calendarDays(month).map((iso) => {
@@ -97,36 +156,45 @@ export default function AgendaWidget() {
                 onClick={() => pickDay(iso)}
                 aria-pressed={isSelected}
                 aria-label={`${formatDateBR(iso)}: ${items.length} compromisso(s)`}
-                className={`flex min-h-14 flex-col items-start gap-0.5 overflow-hidden rounded-xl border p-1.5 text-left transition sm:min-h-20 ${
-                  isSelected
-                    ? 'border-indigo-500 bg-indigo-50 dark:bg-indigo-500/15'
-                    : 'border-transparent hover:bg-slate-100 dark:hover:bg-slate-800'
+                className={`flex min-h-14 flex-col items-start gap-0.5 overflow-hidden rounded-2xl border p-1.5 text-left transition duration-200 ease-soft sm:min-h-20 ${
+                  isSelected ? 'border-ink/50 bg-ink/10' : 'border-transparent hover:bg-ink/[.06]'
                 } ${outside ? 'opacity-40' : ''}`}
               >
-                <span className={`tabular grid h-6 w-6 place-items-center rounded-full text-xs font-semibold ${iso === today ? 'bg-indigo-600 text-white' : ''}`}>
-                  {parseISODate(iso).getDate()}
-                </span>
+                <span className={`tabular grid h-7 w-7 place-items-center rounded-full text-sm font-semibold ${iso === today ? 'bg-ink text-canvas' : ''}`}>{parseISODate(iso).getDate()}</span>
                 {items.slice(0, 2).map((a) => (
-                  <span key={a.id} className="hidden w-full truncate rounded bg-indigo-100 px-1 text-[10px] font-medium text-indigo-800 dark:bg-indigo-500/20 dark:text-indigo-200 sm:block">{a.title}</span>
+                  <span key={a.id} className="hidden w-full truncate rounded-md bg-ink/10 px-1 text-[11px] font-medium sm:block">
+                    {a.title}
+                  </span>
                 ))}
-                {items.length > 2 && <span className="hidden text-[10px] text-slate-400 sm:block">+{items.length - 2}</span>}
-                {items.length > 0 && <span className="h-1.5 w-1.5 rounded-full bg-indigo-500 sm:hidden" aria-hidden />}
+                {items.length > 2 && <span className="hidden text-[11px] text-muted sm:block">+{items.length - 2}</span>}
+                {items.length > 0 && <span className="ml-1 h-1.5 w-1.5 rounded-full bg-highlight sm:hidden" aria-hidden="true" />}
               </button>
             )
           })}
         </div>
       </section>
 
-      <section className="card space-y-3" aria-label="Compromissos do dia">
+      <section className="card space-y-4" aria-labelledby="day-title">
         <header className="flex items-center justify-between gap-2">
-          <h2 className="card-title">{dayTitle}</h2>
-          <button className="btn-primary" onClick={() => setModal({})}>+ Novo</button>
+          <h3 id="day-title" className="card-title">
+            {dayTitle}
+          </h3>
+          <button className="btn-primary" onClick={() => setModal({})}>
+            <Plus size={18} aria-hidden="true" />
+            Novo
+          </button>
         </header>
         {dayItems.length === 0 ? (
-          <p className="empty">Nenhum compromisso neste dia.</p>
+          <div className="empty">
+            <p>Nenhum compromisso neste dia.</p>
+          </div>
         ) : (
           <ul className="-mx-2">
-            {dayItems.map((a) => <AppointmentRow key={a.id} item={a} onEdit={(item) => setModal({ item })} onDelete={deleteAppointment} />)}
+            <AnimatePresence initial={false}>
+              {dayItems.map((a) => (
+                <AppointmentRow key={a.id} item={a} onEdit={(item) => setModal({ item })} onDelete={remove} />
+              ))}
+            </AnimatePresence>
           </ul>
         )}
       </section>
@@ -141,6 +209,7 @@ export default function AgendaWidget() {
               else addAppointment(data)
               pickDay(data.date)
               close()
+              toast(modal.item ? 'Alterações salvas' : 'Compromisso adicionado')
             }}
           />
         </Modal>

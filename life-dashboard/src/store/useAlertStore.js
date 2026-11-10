@@ -1,5 +1,6 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
+import { mergeWith, sanitizeAlerts } from '../utils/sanitize'
 import { DEFAULT_ALERT_SETTINGS } from '../constants'
 
 /** Remove registros com mais de 90 dias para o LocalStorage não crescer sem limite. */
@@ -31,6 +32,6 @@ export const useAlertStore = create(
           notified: prune({ ...s.notified, ...Object.fromEntries(ids.map((id) => [id, Date.now()])) }),
         })),
     }),
-    { name: 'life-dashboard:alerts' },
+    { name: 'life-dashboard:alerts', merge: mergeWith(sanitizeAlerts) },
   ),
 )

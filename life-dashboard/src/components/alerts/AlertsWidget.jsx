@@ -1,3 +1,4 @@
+import { Bell, CalendarDays, Inbox, ListChecks, Send, TriangleAlert, X } from 'lucide-react'
 import { useState } from 'react'
 import { ALERT_OFFSETS } from '../../constants'
 import { pushAvailable, subscribePush, unsubscribePush } from '../../lib/push'
@@ -6,27 +7,37 @@ import { useAuthStore } from '../../store/useAuthStore'
 import { notificationsSupported, requestNotificationPermission, showNotification } from '../../utils/notify'
 
 const SEVERITY = {
-  danger: 'border-red-200 bg-red-50 dark:border-red-500/20 dark:bg-red-500/10',
-  warning: 'border-amber-200 bg-amber-50 dark:border-amber-500/20 dark:bg-amber-500/10',
-  info: 'border-slate-200 bg-slate-50 dark:border-slate-700 dark:bg-slate-800/40',
+  danger: 'border-data-out/40 bg-data-out/10',
+  warning: 'border-warn/40 bg-warn/10',
+  info: 'border-ink/10 bg-ink/[.04]',
 }
 
-/** Lista de avisos (também usada na visão geral). */
+/** Ícone por tipo de aviso (os avisos vêm de utils/alerts.js). */
+const TYPE_ICONS = { checkin: ListChecks, agenda: CalendarDays, payable: Send, receivable: Inbox }
+
+/** Lista de avisos (também usada na área "Hoje"). */
 export function AlertList({ alerts, onOpen }) {
   const dismiss = useAlertStore((s) => s.dismiss)
 
   return (
     <ul className="space-y-2">
-      {alerts.map((alert) => (
-        <li key={alert.id} className={`flex items-start gap-3 rounded-2xl border p-3 ${SEVERITY[alert.severity]}`}>
-          <span aria-hidden className="text-lg leading-6">{alert.icon}</span>
-          <button className="min-w-0 flex-1 text-left" onClick={() => onOpen(alert.section)}>
-            <p className="text-sm font-semibold">{alert.title}</p>
-            <p className="text-xs text-slate-600 dark:text-slate-400">{alert.body}</p>
-          </button>
-          <button className="grid h-7 w-7 shrink-0 place-items-center rounded-lg text-slate-400 hover:bg-black/5 dark:hover:bg-white/10" title="Dispensar" aria-label={`Dispensar: ${alert.title}`} onClick={() => dismiss(alert.id)}>✕</button>
-        </li>
-      ))}
+      {alerts.map((alert) => {
+        const Icon = alert.severity === 'danger' ? TriangleAlert : TYPE_ICONS[alert.type] ?? Bell
+        return (
+          <li key={alert.id} className={`glass flex items-start gap-3 rounded-3xl border p-3 sm:p-4 ${SEVERITY[alert.severity]}`}>
+            <span className={`icon-badge ${alert.severity === 'danger' ? 'text-loss' : alert.severity === 'warning' ? 'text-warn' : ''}`} aria-hidden="true">
+              <Icon size={20} />
+            </span>
+            <button className="min-w-0 flex-1 rounded-2xl py-1 text-left" onClick={() => onOpen(alert.section)}>
+              <p className="text-base font-semibold">{alert.title}</p>
+              <p className="text-sm text-ink/75">{alert.body}</p>
+            </button>
+            <button className="icon-btn" title="Dispensar" aria-label={`Dispensar: ${alert.title}`} onClick={() => dismiss(alert.id)}>
+              <X size={18} aria-hidden="true" />
+            </button>
+          </li>
+        )
+      })}
     </ul>
   )
 }
@@ -42,13 +53,13 @@ function RuleCard({ ruleKey, title, description, hint, children, offsets = true 
   }
 
   return (
-    <article className="space-y-3 rounded-2xl border border-slate-100 bg-slate-50/60 p-4 dark:border-slate-800 dark:bg-slate-800/30">
+    <article className="stat space-y-4">
       <label className="flex cursor-pointer items-start justify-between gap-3">
         <span>
-          <span className="block text-sm font-semibold">{title}</span>
-          <span className="block text-xs text-slate-500 dark:text-slate-400">{description}</span>
+          <span className="block text-base font-semibold">{title}</span>
+          <span className="block text-sm text-muted">{description}</span>
         </span>
-        <input type="checkbox" className="mt-0.5 h-5 w-5 accent-indigo-600" checked={rule.enabled} onChange={(e) => updateRule(ruleKey, { enabled: e.target.checked })} aria-label={`Ativar: ${title}`} />
+        <input type="checkbox" className="mt-1 h-5 w-5 shrink-0 accent-highlight" checked={rule.enabled} onChange={(e) => updateRule(ruleKey, { enabled: e.target.checked })} aria-label={`Ativar: ${title}`} />
       </label>
 
       {rule.enabled && (
@@ -58,13 +69,7 @@ function RuleCard({ ruleKey, title, description, hint, children, offsets = true 
               <span className="label">Quando avisar</span>
               <div className="flex flex-wrap gap-1.5" role="group" aria-label={`Quando avisar: ${title}`}>
                 {ALERT_OFFSETS.map((o) => (
-                  <button
-                    key={o.value}
-                    type="button"
-                    aria-pressed={rule.offsets.includes(o.value)}
-                    onClick={() => toggleOffset(o.value)}
-                    className={`chip ${rule.offsets.includes(o.value) ? '!border-indigo-500 !bg-indigo-50 !text-indigo-700 dark:!bg-indigo-500/15 dark:!text-indigo-300' : ''}`}
-                  >
+                  <button key={o.value} type="button" aria-pressed={rule.offsets.includes(o.value)} onClick={() => toggleOffset(o.value)} className="chip">
                     {o.label}
                   </button>
                 ))}
@@ -72,7 +77,7 @@ function RuleCard({ ruleKey, title, description, hint, children, offsets = true 
             </div>
           )}
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-            <label className="flex items-center gap-2 text-sm">
+            <label className="flex items-center gap-2 text-base">
               {hint}
               <input className="input w-auto" type="time" value={rule.time} onChange={(e) => e.target.value && updateRule(ruleKey, { time: e.target.value })} />
             </label>
@@ -85,13 +90,13 @@ function RuleCard({ ruleKey, title, description, hint, children, offsets = true 
 }
 
 const Check = ({ checked, onChange, label }) => (
-  <label className="flex items-center gap-2 text-sm">
-    <input type="checkbox" className="h-4 w-4 accent-indigo-600" checked={checked} onChange={(e) => onChange(e.target.checked)} />
+  <label className="flex min-h-11 cursor-pointer items-center gap-2 text-base">
+    <input type="checkbox" className="h-5 w-5 accent-highlight" checked={checked} onChange={(e) => onChange(e.target.checked)} />
     {label}
   </label>
 )
 
-/** Tela de alertas: avisos ativos e preferências. */
+/** Avisos ativos e preferências: o que avisar e quando. */
 export default function AlertsWidget({ alerts, onOpen }) {
   const browser = useAlertStore((s) => s.browser)
   const setBrowser = useAlertStore((s) => s.setBrowser)
@@ -122,34 +127,53 @@ export default function AlertsWidget({ alerts, onOpen }) {
 
   return (
     <div className="grid items-start gap-6 xl:grid-cols-2">
-      <section className="card space-y-4" aria-label="Avisos ativos">
-        <header className="flex items-center justify-between gap-2">
-          <h2 className="card-title"><span className="icon-badge bg-amber-100 dark:bg-amber-500/15">🔔</span>Avisos ativos</h2>
-          {hasDismissed && <button className="btn-ghost text-xs" onClick={restoreAll}>Restaurar dispensados</button>}
+      <section className="card space-y-4" aria-labelledby="active-alerts-title">
+        <header className="flex flex-wrap items-center justify-between gap-2">
+          <h3 id="active-alerts-title" className="card-title">
+            <span className="icon-badge">
+              <Bell size={20} aria-hidden="true" />
+            </span>
+            Avisos ativos
+          </h3>
+          {hasDismissed && (
+            <button className="btn-ghost" onClick={restoreAll}>
+              Restaurar dispensados
+            </button>
+          )}
         </header>
-        {alerts.length === 0 ? <p className="empty">Nenhum aviso agora 🎉</p> : <AlertList alerts={alerts} onOpen={onOpen} />}
+        {alerts.length === 0 ? <p className="empty">Nenhum aviso agora.</p> : <AlertList alerts={alerts} onOpen={onOpen} />}
       </section>
 
-      <section className="card space-y-4" aria-label="Preferências de alerta">
-        <h2 className="card-title">O que avisar e quando</h2>
+      <section className="card space-y-4" aria-labelledby="alert-settings-title">
+        <h3 id="alert-settings-title" className="card-title">
+          O que avisar e quando
+        </h3>
 
-        <div className="space-y-2 rounded-2xl border border-indigo-100 bg-indigo-50/60 p-4 dark:border-indigo-500/20 dark:bg-indigo-500/10">
+        <div className="stat space-y-2">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <p className="text-sm font-semibold">Notificações do navegador</p>
+            <p className="text-base font-semibold">Notificações do navegador</p>
             {!notificationsSupported() ? (
-              <span className="text-xs text-slate-500">Não disponível neste navegador</span>
+              <span className="text-sm text-muted">Não disponível neste navegador</span>
             ) : browser ? (
-              <button className="btn-outline" onClick={disableBrowser}>Desativar</button>
+              <button className="btn-outline" onClick={disableBrowser}>
+                Desativar
+              </button>
             ) : (
-              <button className="btn-primary" onClick={enableBrowser}>Ativar</button>
+              <button className="btn-primary" onClick={enableBrowser}>
+                Ativar
+              </button>
             )}
           </div>
-          <p className="text-xs text-slate-600 dark:text-slate-400">
+          <p className="text-sm text-ink/75">
             {closedSite
               ? 'Chegam neste aparelho mesmo com o site fechado. Os avisos são verificados a cada 10 minutos.'
               : 'Funcionam com o site aberto, mesmo em outra aba. Entre na sua conta para receber também com o site fechado.'}
           </p>
-          {message && <p className="text-xs font-medium text-red-600 dark:text-red-400" role="alert">{message}</p>}
+          {message && (
+            <p className="field-error" role="alert">
+              {message}
+            </p>
+          )}
         </div>
 
         <RuleCard ruleKey="checkin" title="Check-ins pendentes" description="Mostra o que falta para finalizar o dia." hint="Avisar a partir das" offsets={false}>

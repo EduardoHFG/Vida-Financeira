@@ -1,39 +1,98 @@
+import { ChartColumn } from 'lucide-react'
 import { useMemo, useState } from 'react'
-import { Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
+import { Bar, BarChart, CartesianGrid, LabelList, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { PERIODS } from '../../constants'
+import { useReducedMotion } from '../../hooks/useReducedMotion'
+import { useThemeColors } from '../../hooks/useThemeColors'
 import { startOfMonth } from '../../utils/dates'
 import { buildChartData, formatCurrency } from '../../utils/finance'
 import MonthNav from '../ui/MonthNav'
+import { ChartEmpty, ChartLegend, HatchPattern, TooltipBox, compactNumber } from './ChartParts'
 
-/** Valores curtos no eixo Y: 1500 -> "1,5 mil". */
-const compact = new Intl.NumberFormat('pt-BR', { notation: 'compact', maximumFractionDigits: 1 })
-
-const INCOME = '#0d9488'
-const EXPENSE = '#e11d48'
-const INCOME_FORECAST = '#5eead4'
-const EXPENSE_FORECAST = '#fda4af'
+/** Rótulo de valor só na barra mais alta de cada série (os "pontos importantes"). */
+function PeakLabel({ x, y, width, index, value, peakIndex, color }) {
+  if (index !== peakIndex || !value) return null
+  return (
+    <text x={x + width / 2} y={y - 8} textAnchor="middle" fontSize={12} fontWeight={700} fill={color}>
+      {compactNumber.format(value)}
+    </text>
+  )
+}
 
 /**
- * Gráfico de receitas x despesas até o fim do mês escolhido.
- * Barras cheias = já aconteceu; barras claras = previsto
- * (lançamentos futuros e contas pendentes).
+ * Gráfico de receitas x despesas até o fim do mês escolhido, em card próprio.
+ * Barras cheias = já aconteceu; barras hachuradas = previsto (lançamentos futuros e contas pendentes).
  *
  * Props:
  * - transactions: lista completa de transações
  * - bills:        { receivables, payables }
+ * - onCreate:     abre o formulário de novo lançamento (estado vazio)
  */
-export default function FinanceChart({ transactions, bills }) {
+export default function FinanceChart({ transactions, bills, onCreate }) {
   const [period, setPeriod] = useState('day')
   const [month, setMonth] = useState(() => startOfMonth(new Date()))
+  const colors = useThemeColors()
+  const reduced = useReducedMotion()
   const data = useMemo(() => buildChartData(transactions, period, month, bills), [transactions, period, month, bills])
 
+  // Totais do período e índice da barra mais alta de cada lado.
+  const totals = useMemo(() => {
+    const sum = (key) => data.reduce((s, d) => s + d[key], 0)
+    const peak = (a, b) => data.reduce((best, d, i, arr) => (d[a] + d[b] > arr[best][a] + arr[best][b] ? i : best), 0)
+    return {
+      income: sum('receitas'),
+      expense: sum('despesas'),
+      forecast: sum('receitas') + sum('receitasPrevistas') - sum('despesas') - sum('despesasPrevistas'),
+      peakIn: peak('receitas', 'receitasPrevistas'),
+      peakOut: peak('despesas', 'despesasPrevistas'),
+      empty: data.every((d) => !d.receitas && !d.despesas && !d.receitasPrevistas && !d.despesasPrevistas),
+    }
+  }, [data])
+
+  const series = [
+    { key: 'receitas', name: 'Receitas', color: colors.income },
+    { key: 'receitasPrevistas', name: 'Receitas previstas', color: colors.income, hatched: true },
+    { key: 'despesas', name: 'Despesas', color: colors.expense },
+    { key: 'despesasPrevistas', name: 'Despesas previstas', color: colors.expense, hatched: true },
+  ]
+  const animation = { isAnimationActive: !reduced, animationDuration: 500, animationEasing: 'ease-out' }
+
+  const renderTooltip = ({ active, payload, label }) => {
+    if (!active || !payload?.length) return null
+    const point = payload[0].payload
+    const rows = series.filter((s) => point[s.key] > 0).map((s) => ({ ...s, value: formatCurrency(point[s.key]) }))
+    const balance = point.receitas + point.receitasPrevistas - point.despesas - point.despesasPrevistas
+    return (
+      <TooltipBox
+        title={label}
+        rows={rows}
+        footer={
+          rows.length > 0 && (
+            <p className="mt-2 flex justify-between gap-6 border-t border-ink/10 pt-2 font-semibold">
+              <span>Saldo</span>
+              <span className={`tabular ${balance < 0 ? 'text-loss' : ''}`}>
+                {balance < 0 ? '−' : ''}
+                {formatCurrency(Math.abs(balance))}
+              </span>
+            </p>
+          )
+        }
+      />
+    )
+  }
+
   return (
-    <div>
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-        <h3 className="text-sm font-semibold">Receitas x Despesas</h3>
+    <section className="card space-y-5" aria-labelledby="chart-title">
+      <header className="flex flex-wrap items-center justify-between gap-3">
+        <h3 id="chart-title" className="card-title">
+          <span className="icon-badge">
+            <ChartColumn size={20} aria-hidden="true" />
+          </span>
+          Receitas x Despesas
+        </h3>
         <div className="flex flex-wrap items-center gap-2">
           <MonthNav value={month} onChange={setMonth} />
-          <div className="segmented" role="group" aria-label="Período">
+          <div className="segmented" role="group" aria-label="Agrupar por">
             {PERIODS.map((p) => (
               <button key={p.value} aria-pressed={period === p.value} onClick={() => setPeriod(p.value)}>
                 {p.label}
@@ -41,28 +100,69 @@ export default function FinanceChart({ transactions, bills }) {
             ))}
           </div>
         </div>
+      </header>
+
+      {/* Totais grandes do período */}
+      <dl className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+        <div className="stat">
+          <dt className="stat-label">Receitas realizadas</dt>
+          <dd className="stat-value text-gain">+ {formatCurrency(totals.income)}</dd>
+        </div>
+        <div className="stat">
+          <dt className="stat-label">Despesas realizadas</dt>
+          <dd className="stat-value text-loss">− {formatCurrency(totals.expense)}</dd>
+        </div>
+        <div className="stat">
+          <dt className="stat-label">Saldo previsto do período</dt>
+          <dd className={`stat-value ${totals.forecast < 0 ? 'text-loss' : ''}`}>
+            {totals.forecast < 0 ? '− ' : ''}
+            {formatCurrency(Math.abs(totals.forecast))}
+          </dd>
+        </div>
+      </dl>
+
+      {/* Painel quase opaco: o vidro desfocado nunca atrapalha a leitura. */}
+      <div className="panel relative">
+        <div className="h-[280px] sm:h-[360px]" role="img" aria-label={`Gráfico de receitas e despesas por ${PERIODS.find((p) => p.value === period).label.toLowerCase()}`}>
+          <ResponsiveContainer width="100%" height="100%">
+            <BarChart data={data} margin={{ top: 24, right: 8, left: 0, bottom: 0 }} barGap={2} barCategoryGap={period === "day" ? "8%" : "18%"}>
+              <defs>
+                <HatchPattern id="hatch-income" color={colors.income} />
+                <HatchPattern id="hatch-expense" color={colors.expense} />
+              </defs>
+              <CartesianGrid vertical={false} strokeDasharray="4 4" stroke={colors.grid} />
+              <XAxis
+                dataKey="label"
+                tick={{ fill: colors.axis, fontSize: 12 }}
+                tickFormatter={(label) => (period === 'day' ? label.slice(0, 2) : label)}
+                axisLine={false}
+                tickLine={false}
+                minTickGap={12}
+              />
+              <YAxis tick={{ fill: colors.axis, fontSize: 12 }} axisLine={false} tickLine={false} width={48} tickFormatter={(v) => compactNumber.format(v)} />
+              <ReferenceLine y={0} stroke={colors.zero} strokeWidth={1.5} />
+              <Tooltip cursor={{ fill: colors.grid }} content={renderTooltip} />
+              <Bar dataKey="receitas" stackId="in" fill={colors.income} radius={[6, 6, 0, 0]} maxBarSize={28} {...animation} />
+              <Bar dataKey="receitasPrevistas" stackId="in" fill="url(#hatch-income)" stroke={colors.panel} strokeWidth={2} radius={[6, 6, 0, 0]} maxBarSize={28} {...animation}>
+                <LabelList
+                  valueAccessor={(entry) => entry.payload.receitas + entry.payload.receitasPrevistas}
+                  content={(props) => <PeakLabel {...props} peakIndex={totals.peakIn} color={colors.income} />}
+                />
+              </Bar>
+              <Bar dataKey="despesas" stackId="out" fill={colors.expense} radius={[6, 6, 0, 0]} maxBarSize={28} {...animation} />
+              <Bar dataKey="despesasPrevistas" stackId="out" fill="url(#hatch-expense)" stroke={colors.panel} strokeWidth={2} radius={[6, 6, 0, 0]} maxBarSize={28} {...animation}>
+                <LabelList
+                  valueAccessor={(entry) => entry.payload.despesas + entry.payload.despesasPrevistas}
+                  content={(props) => <PeakLabel {...props} peakIndex={totals.peakOut} color={colors.expense} />}
+                />
+              </Bar>
+            </BarChart>
+          </ResponsiveContainer>
+        </div>
+        {totals.empty && <ChartEmpty message="Nenhum lançamento neste período." actionLabel="Registrar o primeiro" onAction={onCreate} />}
       </div>
 
-      {/* "text-slate-400" + stroke/fill "currentColor" fazem o gráfico acompanhar o tema */}
-      <div className="h-72 text-slate-400">
-        <ResponsiveContainer width="100%" height="100%">
-          <BarChart data={data} margin={{ top: 5, right: 5, left: -12, bottom: 0 }} barGap={2}>
-            <CartesianGrid vertical={false} strokeDasharray="4 4" stroke="currentColor" strokeOpacity={0.2} />
-            <XAxis dataKey="label" tick={{ fill: 'currentColor', fontSize: 11 }} axisLine={false} tickLine={false} minTickGap={12} />
-            <YAxis tick={{ fill: 'currentColor', fontSize: 11 }} axisLine={false} tickLine={false} tickFormatter={(v) => compact.format(v)} />
-            <Tooltip
-              cursor={{ fill: 'currentColor', fillOpacity: 0.08 }}
-              formatter={(value) => formatCurrency(value)}
-              contentStyle={{ borderRadius: 12, border: 'none', boxShadow: '0 8px 24px rgba(0,0,0,.15)', fontSize: 12, color: '#0f172a' }}
-            />
-            <Legend iconType="circle" iconSize={8} wrapperStyle={{ fontSize: 12 }} />
-            <Bar dataKey="receitas" name="Receitas" stackId="in" fill={INCOME} maxBarSize={24} />
-            <Bar dataKey="receitasPrevistas" name="Receitas previstas" stackId="in" fill={INCOME_FORECAST} radius={[4, 4, 0, 0]} maxBarSize={24} />
-            <Bar dataKey="despesas" name="Despesas" stackId="out" fill={EXPENSE} maxBarSize={24} />
-            <Bar dataKey="despesasPrevistas" name="Despesas previstas" stackId="out" fill={EXPENSE_FORECAST} radius={[4, 4, 0, 0]} maxBarSize={24} />
-          </BarChart>
-        </ResponsiveContainer>
-      </div>
-    </div>
+      <ChartLegend items={series} />
+    </section>
   )
 }

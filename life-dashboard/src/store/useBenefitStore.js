@@ -1,5 +1,6 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
+import { mergeWith, sanitizeBenefits } from '../utils/sanitize'
 
 /**
  * Benefícios (vale-alimentação, vale-refeição, vale-transporte...).
@@ -26,6 +27,6 @@ export const useBenefitStore = create(
       updateEntry: (id, data) => set((s) => ({ entries: s.entries.map((e) => (e.id === id ? { ...e, ...data } : e)) })),
       deleteEntry: (id) => set((s) => ({ entries: s.entries.filter((e) => e.id !== id) })),
     }),
-    { name: 'life-dashboard:benefits' },
+    { name: 'life-dashboard:benefits', merge: mergeWith(sanitizeBenefits) },
   ),
 )

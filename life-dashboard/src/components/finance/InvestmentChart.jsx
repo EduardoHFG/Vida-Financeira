@@ -1,36 +1,93 @@
-import { Bar, BarChart, CartesianGrid, Cell, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
-import { calculateReturn, formatPercent } from '../../utils/finance'
+import { TrendingUp } from 'lucide-react'
+import { Bar, BarChart, CartesianGrid, Cell, LabelList, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
+import { useReducedMotion } from '../../hooks/useReducedMotion'
+import { useThemeColors } from '../../hooks/useThemeColors'
+import { calculateReturn, formatCurrency, formatPercent } from '../../utils/finance'
+import { ChartEmpty, ChartLegend, TooltipBox } from './ChartParts'
+
+/** Rótulo do valor: acima da barra quando positivo, abaixo quando negativo. */
+function PercentLabel({ x, y, width, height, value, color }) {
+  // Em barras negativas a altura pode vir negativa; por isso usamos o topo e a base reais.
+  const top = Math.min(y, y + height)
+  const bottom = Math.max(y, y + height)
+  return (
+    <text x={x + width / 2} y={value < 0 ? bottom + 18 : top - 8} textAnchor="middle" fontSize={13} fontWeight={700} fill={color}>
+      {formatPercent(value)}
+    </text>
+  )
+}
 
 /**
- * Gráfico de rendimento (%) de cada investimento.
- * Barra verde = está rendendo; vermelha = está abaixo do que foi aportado.
+ * Rendimento (%) de cada investimento, em card próprio.
+ * Azul = rendendo; vermelho = abaixo do que foi aportado (com sinal no rótulo).
  *
  * Props:
  * - investments: lista de investimentos
+ * - onCreate:    abre o cadastro (estado vazio)
  */
-export default function InvestmentChart({ investments }) {
-  const data = investments.map((i) => ({ name: i.name, percent: calculateReturn(i).percent }))
+export default function InvestmentChart({ investments, onCreate }) {
+  const colors = useThemeColors()
+  const reduced = useReducedMotion()
+  const data = investments.map((i) => ({ name: i.name, ...calculateReturn(i) }))
+
+  const renderTooltip = ({ active, payload }) => {
+    if (!active || !payload?.length) return null
+    const point = payload[0].payload
+    const color = point.percent >= 0 ? colors.invest : colors.expense
+    return (
+      <TooltipBox
+        title={point.name}
+        rows={[
+          { name: 'Rendimento', value: formatPercent(point.percent), color },
+          { name: 'Ganho', value: `${point.gain >= 0 ? '+' : '−'} ${formatCurrency(Math.abs(point.gain))}`, color },
+        ]}
+      />
+    )
+  }
 
   return (
-    <div className="h-56 text-slate-500">
-      <ResponsiveContainer width="100%" height="100%">
-        <BarChart data={data} margin={{ top: 5, right: 5, left: -10, bottom: 0 }}>
-          <CartesianGrid strokeDasharray="3 3" stroke="currentColor" strokeOpacity={0.2} />
-          <XAxis dataKey="name" tick={{ fill: 'currentColor', fontSize: 11 }} stroke="currentColor" />
-          <YAxis tick={{ fill: 'currentColor', fontSize: 11 }} stroke="currentColor" tickFormatter={(v) => `${v}%`} />
-          <ReferenceLine y={0} stroke="currentColor" />
-          <Tooltip
-            formatter={(value) => [formatPercent(value), 'Rendimento']}
-            contentStyle={{ borderRadius: 8, border: 'none', boxShadow: '0 4px 12px rgba(0,0,0,.15)' }}
-          />
-          <Bar dataKey="percent" radius={[4, 4, 0, 0]}>
-            {/* Cell permite colorir cada barra individualmente */}
-            {data.map((d, index) => (
-              <Cell key={index} fill={d.percent >= 0 ? '#10b981' : '#ef4444'} />
-            ))}
-          </Bar>
-        </BarChart>
-      </ResponsiveContainer>
-    </div>
+    <section className="card space-y-5" aria-labelledby="invest-chart-title">
+      <h3 id="invest-chart-title" className="card-title">
+        <span className="icon-badge">
+          <TrendingUp size={20} aria-hidden="true" />
+        </span>
+        Rendimento por investimento
+      </h3>
+
+      <div className="panel relative">
+        <div className="h-[280px] sm:h-[360px]" role="img" aria-label="Gráfico do rendimento em porcentagem de cada investimento">
+          <ResponsiveContainer width="100%" height="100%">
+            <BarChart data={data} margin={{ top: 28, right: 8, left: 0, bottom: 0 }} barCategoryGap="24%">
+              <CartesianGrid vertical={false} strokeDasharray="4 4" stroke={colors.grid} />
+              <XAxis dataKey="name" tick={{ fill: colors.axis, fontSize: 12 }} axisLine={false} tickLine={false} interval={0} />
+              <YAxis
+                tick={{ fill: colors.axis, fontSize: 12 }}
+                axisLine={false}
+                tickLine={false}
+                width={48}
+                tickFormatter={(v) => `${Math.round(v)}%`}
+                domain={[(min) => Math.min(0, min * 1.4), (max) => Math.max(0, max * 1.3)]}
+              />
+              <ReferenceLine y={0} stroke={colors.zero} strokeWidth={1.5} />
+              <Tooltip cursor={{ fill: colors.grid }} content={renderTooltip} />
+              <Bar dataKey="percent" radius={[8, 8, 8, 8]} maxBarSize={56} isAnimationActive={!reduced} animationDuration={500}>
+                {data.map((d) => (
+                  <Cell key={d.name} fill={d.percent >= 0 ? colors.invest : colors.expense} />
+                ))}
+                <LabelList dataKey="percent" content={(props) => <PercentLabel {...props} color={colors.ink} />} />
+              </Bar>
+            </BarChart>
+          </ResponsiveContainer>
+        </div>
+        {data.length === 0 && <ChartEmpty message="Nenhum investimento cadastrado ainda." actionLabel="Cadastrar o primeiro" onAction={onCreate} />}
+      </div>
+
+      <ChartLegend
+        items={[
+          { name: 'Rendendo', color: colors.invest },
+          { name: 'Abaixo do aportado', color: colors.expense },
+        ]}
+      />
+    </section>
   )
 }

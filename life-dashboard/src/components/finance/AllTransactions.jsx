@@ -38,7 +38,7 @@ export default function AllTransactions({ transactions, onEdit, onDelete, onClos
           <input className="input w-auto" type="month" value={month} onChange={(e) => setMonth(e.target.value)} aria-label="Filtrar por mês" />
         </div>
         <input className="input" placeholder="Buscar por descrição ou categoria" value={search} onChange={(e) => setSearch(e.target.value)} aria-label="Buscar transações" />
-        <p className="text-xs text-slate-400">{list.length} {list.length === 1 ? 'transação' : 'transações'}</p>
+        <p className="text-xs text-muted">{list.length} {list.length === 1 ? 'transação' : 'transações'}</p>
         <TransactionList transactions={list} onEdit={onEdit} onDelete={onDelete} />
       </div>
     </Modal>

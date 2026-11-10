@@ -1,17 +1,25 @@
 import React from 'react'
 import ReactDOM from 'react-dom/client'
+import { LazyMotion, MotionConfig, domMax } from 'motion/react'
+import '@fontsource-variable/figtree' // fonte hospedada no próprio site (sem Google Fonts)
 import App from './App.jsx'
 import { initAuth } from './lib/cloudSync'
 import './index.css'
 
-// Ponto de entrada: monta o componente <App /> dentro de <div id="root">.
 // Necessário para mostrar notificações (principalmente no celular).
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {})
 
 initAuth()
 
+// Ponto de entrada.
+// - LazyMotion carrega só os recursos de animação usados (listas que entram e saem).
+// - reducedMotion="user" desliga essas animações para quem pediu menos movimento no sistema.
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>
-    <App />
+    <LazyMotion features={domMax} strict>
+      <MotionConfig reducedMotion="user">
+        <App />
+      </MotionConfig>
+    </LazyMotion>
   </React.StrictMode>,
 )

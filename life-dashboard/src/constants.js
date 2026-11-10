@@ -3,9 +3,9 @@
 
 /** Prioridades de tarefa (a ordem define o peso na ordenação). */
 export const PRIORITIES = [
-  { value: 'high', label: 'Alta', badge: 'bg-red-100 text-red-700 dark:bg-red-500/20 dark:text-red-300' },
-  { value: 'medium', label: 'Média', badge: 'bg-amber-100 text-amber-700 dark:bg-amber-500/20 dark:text-amber-300' },
-  { value: 'low', label: 'Baixa', badge: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300' },
+  { value: 'high', label: 'Alta', badge: 'bg-data-out/15 text-loss' },
+  { value: 'medium', label: 'Média', badge: 'bg-warn/15 text-warn' },
+  { value: 'low', label: 'Baixa', badge: 'bg-ink/10 text-ink/75' },
 ]
 
 /** Categorias de tarefa. */
@@ -24,17 +24,19 @@ export const PERIODS = [
   { value: 'month', label: 'Meses' },
 ]
 
-/** Itens do menu lateral. */
+/**
+ * Seções da página (empilhadas) e itens da navegação flutuante.
+ * `desktopOnly`: no celular, esses itens ficam no topo (sino e avatar) para a barra caber na tela.
+ */
 export const NAV_ITEMS = [
-  { id: 'overview', label: 'Visão geral', icon: '🏠' },
-  { id: 'tasks', label: 'Check-in', icon: '✅' },
-  { id: 'agenda', label: 'Agenda', icon: '📅' },
-  { id: 'finance', label: 'Finanças', icon: '💰' },
-  { id: 'receivables', label: 'A receber', icon: '📥' },
-  { id: 'payables', label: 'A pagar', icon: '📤' },
-  { id: 'planning', label: 'Planejamento', icon: '🎯' },
-  { id: 'alerts', label: 'Alertas', icon: '🔔' },
-  { id: 'account', label: 'Conta', icon: '👤' },
+  { id: 'hoje', label: 'Hoje' },
+  { id: 'agenda', label: 'Agenda' },
+  { id: 'financas', label: 'Finanças' },
+  { id: 'contas', label: 'Contas a pagar e a receber' },
+  { id: 'guardado', label: 'Guardado e investimentos' },
+  { id: 'planejamento', label: 'Planejamento' },
+  { id: 'alertas', label: 'Alertas', desktopOnly: true },
+  { id: 'conta', label: 'Sua conta', desktopOnly: true },
 ]
 
 /** Preferências iniciais de alerta (usadas no site e no envio pelo servidor). */
@@ -87,8 +89,6 @@ export const BILL_RECURRENCES = [
 export const BILL_CONFIG = {
   receivable: {
     title: 'Valores a receber',
-    icon: '📥',
-    iconBg: 'bg-emerald-100 dark:bg-emerald-500/15',
     section: 'receivables',
     transactionType: 'income',
     partyLabel: 'De quem?',
@@ -100,16 +100,14 @@ export const BILL_CONFIG = {
     doneMonthLabel: 'Recebido no mês',
     doneLabel: 'Recebido',
     doneFilter: 'Recebidos',
-    doneAction: '✓ Recebi',
-    addLabel: '📥 Adicionar valor a receber',
+    doneAction: 'Recebi', newLabel: 'Novo valor',
+    addLabel: 'Adicionar valor a receber',
     empty: 'Nenhum valor a receber cadastrado.',
     doneConfirm:
       'Este valor já foi recebido.\n\nOK = excluir também a receita lançada nas Finanças\nCancelar = manter a receita no saldo',
   },
   payable: {
     title: 'Contas a pagar',
-    icon: '📤',
-    iconBg: 'bg-rose-100 dark:bg-rose-500/15',
     section: 'payables',
     transactionType: 'expense',
     partyLabel: 'Para quem?',
@@ -121,8 +119,8 @@ export const BILL_CONFIG = {
     doneMonthLabel: 'Pago no mês',
     doneLabel: 'Pago',
     doneFilter: 'Pagos',
-    doneAction: '✓ Paguei',
-    addLabel: '📤 Adicionar conta a pagar',
+    doneAction: 'Paguei', newLabel: 'Nova conta',
+    addLabel: 'Adicionar conta a pagar',
     empty: 'Nenhuma conta a pagar cadastrada.',
     doneConfirm:
       'Esta conta já foi paga.\n\nOK = excluir também a despesa lançada nas Finanças\nCancelar = manter a despesa no saldo',

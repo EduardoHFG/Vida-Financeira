@@ -3,17 +3,124 @@
 @tailwind utilities;
 
 /*
-  Classes reutilizáveis (@layer components).
-  Evitam repetir a mesma lista de utilitários do Tailwind em vários componentes
-  e mantêm o JSX legível. Cada uma já traz as variantes do modo escuro (dark:).
+  Tokens de design (veja GUIA-DE-ESTILO.md).
+  Os componentes usam só estes tokens, nunca cores soltas.
+  Tema claro em :root; tema escuro (o do site de referência) em .dark.
 */
 @layer base {
+  :root {
+    color-scheme: light;
+    --canvas: 233 232 228;
+    --ink: 17 17 17;
+    --muted: rgb(17 17 17 / 0.62);
+    --accent: 255 208 32;
+    --on-accent: 17 17 17;
+    --highlight: 17 17 17; /* destaque de progresso: escuro no claro, acento no escuro */
+    --focus: 17 17 17;
+
+    --glass: rgb(255 255 255 / 0.45);
+    --glass-nav: rgb(255 255 255 / 0.6);
+    --glass-solid: rgb(244 243 240);
+    --glow: rgb(255 255 255 / 0.7);
+    --tile: rgb(255 255 255 / 0.35);
+    --panel: rgb(255 255 255 / 0.92);
+    --panel-solid: rgb(255 255 255);
+    --shade: 0 1px 2px rgb(0 0 0 / 0.05), 0 16px 40px -24px rgb(0 0 0 / 0.3);
+
+    --data-in: 21 128 61;
+    --data-out: 225 29 72;
+    --data-inv: 3 105 161;
+    --gain: 22 101 52;
+    --loss: 190 18 60;
+    --info: 7 89 133;
+    --warn: 146 64 14;
+
+    /* Fundo: gradientes com o clima de um fim de tarde, sem foto. */
+    --backdrop:
+      radial-gradient(80% 60% at 72% 8%, rgb(196 206 222 / 0.9), transparent 62%),
+      radial-gradient(60% 50% at 12% 28%, rgb(214 219 228 / 0.9), transparent 66%),
+      radial-gradient(90% 60% at 50% 104%, rgb(205 203 186 / 0.9), transparent 70%);
+    --vignette: radial-gradient(130% 95% at 50% 45%, transparent 55%, rgb(110 110 100 / 0.22));
+    /* Para usar uma foto sua: coloque public/fundo.webp e descomente a linha abaixo (também em .dark). */
+    /* --photo: url('/fundo.webp'); */
+  }
+
+  .dark {
+    color-scheme: dark;
+    --canvas: 0 0 0;
+    --ink: 255 255 255;
+    --muted: rgb(255 255 255 / 0.5);
+    --on-accent: 0 0 0;
+    --highlight: 255 208 32;
+    --focus: 255 208 32;
+
+    --glass: rgb(0 0 0 / 0.4);
+    --glass-nav: rgb(0 0 0 / 0.5);
+    --glass-solid: rgb(18 18 20);
+    --glow: rgb(255 255 255 / 0.2);
+    --tile: rgb(0 0 0 / 0.1);
+    --panel: rgb(10 10 10 / 0.92);
+    --panel-solid: rgb(14 14 16);
+    --shade: none;
+
+    --data-in: 74 222 128;
+    --data-out: 251 113 133;
+    --data-inv: 96 165 250;
+    --gain: 74 222 128;
+    --loss: 251 113 133;
+    --info: 96 165 250;
+    --warn: 251 191 36;
+
+    --backdrop:
+      radial-gradient(80% 60% at 72% 8%, rgb(86 98 118 / 0.5), transparent 62%),
+      radial-gradient(60% 50% at 12% 28%, rgb(58 66 82 / 0.55), transparent 66%),
+      radial-gradient(90% 60% at 50% 104%, rgb(40 44 32 / 0.95), transparent 70%);
+    --vignette: radial-gradient(130% 95% at 50% 45%, transparent 40%, rgb(0 0 0 / 0.85));
+    /* --photo: url('/fundo.webp'); */
+  }
+
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    html {
+      scroll-behavior: smooth;
+    }
+  }
+
   body {
-    @apply bg-slate-100 font-sans text-slate-800 antialiased dark:bg-slate-950 dark:text-slate-100;
-    background-image:
-      radial-gradient(60rem 30rem at 100% -10%, rgba(99, 102, 241, 0.10), transparent 60%),
-      radial-gradient(40rem 24rem at -10% 110%, rgba(16, 185, 129, 0.08), transparent 60%);
-    background-attachment: fixed;
+    @apply min-h-screen bg-canvas font-sans text-ink antialiased;
+  }
+
+  /* Camada fixa do fundo e o grão por cima dela. */
+  body::before,
+  body::after {
+    content: '';
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+  }
+  body::before {
+    z-index: -2;
+    background-color: rgb(var(--canvas));
+    background-image: var(--vignette), var(--photo, none), var(--backdrop);
+    background-size: cover;
+    background-position: center;
+  }
+  body::after {
+    z-index: -1;
+    opacity: 0.07;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+
+  :focus-visible {
+    outline: 2px solid rgb(var(--focus));
+    outline-offset: 2px;
+  }
+
+  ::selection {
+    background: rgb(var(--accent) / 0.45);
   }
 
   /* Números alinhados (valores em R$ ficam com a mesma largura). */
@@ -21,7 +128,6 @@
     font-variant-numeric: tabular-nums;
   }
 
-  /* Remove as setinhas dos inputs numéricos. */
   input[type='number']::-webkit-outer-spin-button,
   input[type='number']::-webkit-inner-spin-button {
     -webkit-appearance: none;
@@ -31,99 +137,242 @@
     -moz-appearance: textfield;
   }
 
-  ::selection {
-    @apply bg-indigo-500/25;
+  /* Troca de tema com transição de cores (a classe fica só durante a troca). */
+  html.theme-switching,
+  html.theme-switching *,
+  html.theme-switching *::before,
+  html.theme-switching *::after {
+    transition: background-color 0.35s ease, color 0.35s ease, border-color 0.35s ease, fill 0.35s ease,
+      stroke 0.35s ease, box-shadow 0.35s ease !important;
   }
 }
 
 @layer components {
+  /* ---- Vidro fosco ---- */
+  .glass {
+    background: var(--glass);
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
+    box-shadow: inset 0 0 40px var(--glow), var(--shade);
+  }
+
   .card {
-    @apply animate-fade-up rounded-3xl border border-slate-200/70 bg-white/90 p-5 shadow-soft backdrop-blur
-           dark:border-slate-800 dark:bg-slate-900/80 sm:p-6;
+    @apply glass rounded-[32px] p-5 sm:rounded-[40px] sm:p-8;
   }
 
+  .nav-pill {
+    background: var(--glass-nav);
+    -webkit-backdrop-filter: blur(16px);
+    backdrop-filter: blur(16px);
+    box-shadow: inset 0 0 24px var(--glow), var(--shade);
+    border-radius: 40px;
+  }
+
+  /* Painel quase opaco atrás dos gráficos: o fundo desfocado nunca atrapalha a leitura. */
+  .panel {
+    @apply rounded-3xl p-3 sm:p-4;
+    background: var(--panel);
+  }
+
+  /* ---- Títulos ---- */
+  .section-title {
+    @apply text-[32px] font-semibold leading-none sm:text-[40px];
+  }
   .card-title {
-    @apply flex items-center gap-2.5 text-base font-semibold tracking-tight;
+    @apply flex items-center gap-3 text-lg font-medium;
   }
-
   .icon-badge {
-    @apply grid h-9 w-9 place-items-center rounded-xl text-lg;
+    @apply grid h-10 w-10 shrink-0 place-items-center rounded-full bg-ink/10 text-ink;
   }
 
+  /* ---- Blocos internos ---- */
+  .tile {
+    background: var(--tile);
+    box-shadow: inset 0 0 16px rgb(var(--ink) / 0.1);
+  }
   .stat {
-    @apply rounded-2xl border border-slate-100 bg-slate-50/80 p-4
-           dark:border-slate-800 dark:bg-slate-800/40;
+    @apply tile rounded-3xl p-4 transition-transform duration-300 ease-soft sm:p-5;
   }
-
   .stat-label {
-    @apply text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400;
+    @apply text-sm font-medium text-muted;
   }
-
   .stat-value {
-    @apply tabular mt-1 text-xl font-bold tracking-tight;
+    @apply tabular mt-1 text-2xl font-semibold;
+  }
+  .big-number {
+    @apply tabular font-bold leading-none;
+    font-size: clamp(2.5rem, 6vw, 4.5rem);
+  }
+  .empty {
+    @apply rounded-3xl border border-dashed border-ink/25 px-4 py-8 text-center text-sm text-muted;
+  }
+  .badge {
+    @apply inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-semibold;
+  }
+  .list-row {
+    @apply rounded-3xl transition-colors duration-200 hover:bg-ink/[.06];
   }
 
-  .input {
-    @apply w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm
-           outline-none transition placeholder:text-slate-400
-           focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/15
-           dark:border-slate-700 dark:bg-slate-800/80 dark:placeholder:text-slate-500;
-  }
-
+  /* ---- Campos ---- */
   .label {
-    @apply mb-1 block text-xs font-medium text-slate-500 dark:text-slate-400;
+    @apply mb-1.5 block text-sm font-medium text-ink/75;
+  }
+  .input {
+    @apply tile min-h-11 w-full rounded-2xl border border-ink/25 px-4 py-2.5 text-base text-ink outline-none transition-colors placeholder:text-muted focus:border-ink;
+  }
+  .input[aria-invalid='true'] {
+    border-color: rgb(var(--data-out));
+  }
+  .field-error {
+    @apply mt-1.5 text-sm font-medium text-loss;
   }
 
+  /* ---- Botões (pílulas) ---- */
   .btn-primary {
-    @apply inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600
-           px-4 py-2.5 text-sm font-semibold text-white shadow-md shadow-indigo-500/25 transition
-           hover:from-indigo-500 hover:to-violet-500 hover:shadow-lg active:scale-[.98]
-           disabled:cursor-not-allowed disabled:opacity-50;
+    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-ink px-6 text-base font-medium text-canvas transition duration-200 ease-soft hover:bg-ink/85 active:scale-[.97] disabled:cursor-not-allowed disabled:opacity-50;
   }
-
-  .btn-ghost {
-    @apply rounded-xl px-3 py-1.5 text-sm text-slate-600 transition hover:bg-slate-100
-           dark:text-slate-300 dark:hover:bg-slate-800;
-  }
-
   .btn-outline {
-    @apply rounded-xl border border-slate-200 px-3 py-2 text-sm font-medium text-slate-600 transition
-           hover:border-indigo-300 hover:bg-indigo-50 hover:text-indigo-700
-           dark:border-slate-700 dark:text-slate-300 dark:hover:border-indigo-500/50 dark:hover:bg-indigo-500/10 dark:hover:text-indigo-300;
+    @apply tile inline-flex min-h-11 items-center justify-center gap-2 rounded-full px-6 text-base font-medium text-ink transition duration-200 ease-soft hover:bg-ink/10 active:scale-[.97] disabled:cursor-not-allowed disabled:opacity-50;
+  }
+  .btn-ghost {
+    @apply inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full px-4 text-sm font-medium text-ink/75 transition duration-200 ease-soft hover:bg-ink/10 hover:text-ink active:scale-[.97];
+  }
+  .btn-danger {
+    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-data-out/60 px-6 text-base font-medium text-loss transition duration-200 ease-soft hover:bg-data-out/10 active:scale-[.97];
+  }
+  .icon-btn {
+    @apply grid h-11 w-11 shrink-0 place-items-center rounded-full text-ink/75 transition duration-200 ease-soft hover:bg-ink/10 hover:text-ink active:scale-95;
+  }
+  /* Ações discretas de cada linha (editar, excluir): com mouse aparecem ao passar por cima. */
+  .edit-btn,
+  .delete-btn {
+    @apply icon-btn;
+  }
+  .delete-btn {
+    @apply hover:bg-data-out/10 hover:text-loss;
   }
 
-  /* Grupo de botões tipo "pílula" (abas, filtros). */
   .segmented {
-    @apply flex gap-1 rounded-xl bg-slate-100 p-1 dark:bg-slate-800/80;
+    @apply tile inline-flex flex-wrap gap-1 rounded-full p-1;
   }
   .segmented > button {
-    @apply rounded-lg px-3 py-1.5 text-xs font-semibold text-slate-500 transition hover:text-slate-700 dark:hover:text-slate-200;
+    @apply min-h-11 rounded-full px-4 text-sm font-medium text-muted transition duration-200 ease-soft hover:text-ink;
   }
   .segmented > button[aria-pressed='true'] {
-    @apply bg-white text-slate-900 shadow-sm dark:bg-slate-700 dark:text-white;
+    @apply bg-ink/10 text-ink;
   }
 
-  /* Botão de valor rápido (R$ 50, R$ 100...). */
   .chip {
-    @apply rounded-full border border-slate-200 bg-white px-3 py-1 text-xs font-semibold text-slate-600 transition
-           hover:border-indigo-400 hover:text-indigo-600 active:scale-95
-           dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:border-indigo-400 dark:hover:text-indigo-300;
+    @apply tile min-h-11 rounded-full px-4 text-sm font-medium text-ink/75 transition duration-200 ease-soft hover:text-ink active:scale-95;
+  }
+  .chip[aria-pressed='true'] {
+    @apply bg-ink text-canvas shadow-none;
   }
 
-  .edit-btn {
-    @apply grid h-7 w-7 place-items-center rounded-lg text-slate-400 transition
-           hover:bg-indigo-50 hover:text-indigo-600 focus:opacity-100
-           dark:hover:bg-indigo-500/10 sm:opacity-0 sm:group-hover:opacity-100;
+  /* ---- Checkbox animado ---- */
+  .check-box {
+    @apply grid h-6 w-6 place-items-center rounded-lg border-2 border-ink/50 transition duration-200 ease-soft;
+  }
+  .check-box path {
+    fill: none;
+    stroke: rgb(var(--on-accent));
+    stroke-width: 2.5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-dasharray: 16;
+    stroke-dashoffset: 16;
+    transition: stroke-dashoffset 0.3s cubic-bezier(0.2, 0.7, 0.2, 1) 0.05s;
+  }
+  .peer:checked + .check-box {
+    @apply scale-105 border-accent bg-accent;
+  }
+  .peer:checked + .check-box path {
+    stroke-dashoffset: 0;
+  }
+  .peer:focus-visible + .check-box {
+    outline: 2px solid rgb(var(--focus));
+    outline-offset: 2px;
+  }
+  .peer:disabled + .check-box {
+    @apply opacity-40;
   }
 
-  .empty {
-    @apply rounded-2xl border border-dashed border-slate-200 py-8 text-center text-sm text-slate-400 dark:border-slate-700;
+  /* Risco que "corre" sobre o texto da tarefa concluída. */
+  .strike {
+    background-image: linear-gradient(currentColor, currentColor);
+    background-repeat: no-repeat;
+    background-position: 0 58%;
+    background-size: 0% 1.5px;
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
+    transition: background-size 0.35s cubic-bezier(0.2, 0.7, 0.2, 1), color 0.3s ease;
+  }
+  .strike[data-done='true'] {
+    @apply text-muted;
+    background-size: 100% 1.5px;
   }
 
+  /* ---- Entrada e revelação ---- */
+  .enter {
+    animation: fade-up 0.5s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+    animation-delay: calc(var(--i, 0) * 70ms);
+  }
+  [data-reveal] {
+    opacity: 0;
+    transform: translateY(16px);
+    transition: opacity 0.5s cubic-bezier(0.2, 0.7, 0.2, 1), transform 0.5s cubic-bezier(0.2, 0.7, 0.2, 1);
+  }
+  [data-reveal='shown'] {
+    opacity: 1;
+    transform: none;
+  }
+
+  /* Dica (tooltip) da navegação. */
+  .nav-tip {
+    @apply pointer-events-none absolute whitespace-nowrap rounded-full px-3 py-1.5 text-sm font-medium text-ink opacity-0 transition duration-200 group-hover:opacity-100 group-focus-visible:opacity-100;
+    background: var(--panel-solid);
+    box-shadow: var(--shade);
+  }
+}
+
+/* Com mouse: alvos menores e ações de linha que aparecem ao passar por cima. */
+@media (pointer: fine) {
+  .edit-btn,
   .delete-btn {
-    @apply grid h-7 w-7 place-items-center rounded-lg text-slate-400 transition
-           hover:bg-red-50 hover:text-red-500 focus:opacity-100
-           sm:opacity-0 sm:group-hover:opacity-100
-           dark:hover:bg-red-500/10;
+    @apply h-9 w-9 opacity-0 focus-visible:opacity-100 group-hover:opacity-100;
+  }
+  .segmented > button {
+    @apply min-h-9;
+  }
+  .chip {
+    @apply min-h-9;
+  }
+  .stat:hover {
+    transform: translateY(-2px);
+  }
+}
+
+/* Sem suporte a vidro fosco: cor sólida, para o texto continuar legível. */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .glass,
+  .card,
+  .nav-pill {
+    background: var(--glass-solid);
+  }
+}
+
+/* Movimento reduzido: tudo fica parado e nada fica escondido. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+  [data-reveal] {
+    opacity: 1;
+    transform: none;
   }
 }

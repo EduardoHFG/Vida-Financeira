@@ -1,5 +1,6 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
+import { mergeWith, sanitizeBills } from '../utils/sanitize'
 import { addMonths, parseISODate, toISODate } from '../utils/dates'
 
 /**
@@ -73,6 +74,7 @@ export const createBillStore = (storageKey) =>
       }),
       {
         name: storageKey,
+        merge: mergeWith(sanitizeBills),
         version: 1,
         // Dados salvos pela versão anterior da seção "A receber".
         migrate: (saved) => ({

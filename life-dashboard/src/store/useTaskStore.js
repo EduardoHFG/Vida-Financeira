@@ -1,5 +1,6 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
+import { mergeWith, sanitizeTasks } from '../utils/sanitize'
 import { toISODate } from '../utils/dates'
 import { getRecurrence } from '../utils/habits'
 
@@ -81,6 +82,6 @@ export const useTaskStore = create(
           tasks: state.tasks.filter((t) => getRecurrence(t) !== 'once' || !t.completed),
         })),
     }),
-    { name: 'life-dashboard:tasks' },
+    { name: 'life-dashboard:tasks', merge: mergeWith(sanitizeTasks) },
   ),
 )

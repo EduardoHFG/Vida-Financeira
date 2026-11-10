@@ -1,9 +1,13 @@
+import { m } from 'motion/react'
+import { Flame, Pencil, Repeat, Trash2 } from 'lucide-react'
 import { PRIORITIES } from '../../constants'
 import { formatDateBR } from '../../utils/dates'
 import { describeSchedule, getRecurrence, getStartISO } from '../../utils/habits'
+import Checkbox from '../ui/Checkbox'
+import { itemMotion } from '../ui/motion'
 
 /**
- * Uma linha da lista de tarefas.
+ * Uma linha da lista de tarefas (entra e sai com animação).
  *
  * Props:
  * - task:     objeto da tarefa
@@ -11,7 +15,7 @@ import { describeSchedule, getRecurrence, getStartISO } from '../../utils/habits
  * - done:     está concluída nesse dia?
  * - locked:   hábito de um dia futuro (ainda não pode ser marcado)
  * - streak:   dias seguidos cumprindo o hábito (0 para tarefas de uma vez)
- * - onToggle, onEdit, onDelete
+ * - onToggle(id), onEdit(task), onDelete(task)
  */
 export default function TaskItem({ task, day, done, locked, streak, onToggle, onEdit, onDelete }) {
   const priority = PRIORITIES.find((p) => p.value === task.priority)
@@ -19,43 +23,45 @@ export default function TaskItem({ task, day, done, locked, streak, onToggle, on
   const carried = !isHabit && !done && getStartISO(task) < day
 
   return (
-    <li className="group flex items-center gap-3 rounded-xl px-2 py-2.5 transition hover:bg-slate-50 dark:hover:bg-slate-800/60">
-      <input
-        type="checkbox"
-        checked={done}
-        disabled={locked}
-        onChange={() => onToggle(task.id)}
-        className="h-5 w-5 cursor-pointer rounded accent-indigo-600 disabled:cursor-not-allowed disabled:opacity-40"
-        aria-label={`Concluir "${task.title}"`}
-        title={locked ? 'Este dia ainda não chegou' : undefined}
-      />
+    <m.li {...itemMotion} className="list-row group flex items-center gap-2 py-1 pl-0.5 pr-1.5">
+      <Checkbox checked={done} disabled={locked} onChange={() => onToggle(task.id)} label={`Concluir "${task.title}"`} title={locked ? 'Este dia ainda não chegou' : undefined} />
 
-      <div className="min-w-0 flex-1">
-        {/* line-through = texto riscado quando está concluída */}
-        <span className={`text-sm ${done ? 'text-slate-400 line-through' : ''}`}>{task.title}</span>
+      <div className="min-w-0 flex-1 py-1.5">
+        {/* O risco "corre" sobre o texto quando a tarefa é concluída (classe .strike). */}
+        <span className="strike text-base font-medium" data-done={done}>
+          {task.title}
+        </span>
         {isHabit && (
-          <p className="text-xs text-slate-400">
-            🔁 {describeSchedule(task)}
-            {streak > 1 && <span className="ml-2 text-orange-500">🔥 {streak} dias seguidos</span>}
+          <p className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-sm text-muted">
+            <span className="inline-flex items-center gap-1">
+              <Repeat size={14} aria-hidden="true" />
+              {describeSchedule(task)}
+            </span>
+            {streak > 1 && (
+              <span className="inline-flex items-center gap-1 font-medium text-warn">
+                <Flame size={14} aria-hidden="true" />
+                {streak} dias seguidos
+              </span>
+            )}
           </p>
         )}
-        {carried && (
-          <p className="text-xs text-amber-600 dark:text-amber-400">Pendente desde {formatDateBR(getStartISO(task))}</p>
-        )}
+        {carried && <p className="mt-0.5 text-sm font-medium text-warn">Pendente desde {formatDateBR(getStartISO(task))}</p>}
       </div>
 
-      <span className="hidden text-xs text-slate-400 sm:inline">{task.category}</span>
-      <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${priority?.badge}`}>{priority?.label}</span>
+      <span className="hidden text-sm text-muted sm:inline">{task.category}</span>
+      <span className={`badge ${priority?.badge ?? ''}`}>{priority?.label}</span>
 
-      <button onClick={() => onEdit(task)} className="edit-btn" aria-label={`Editar "${task.title}"`} title="Editar">✎</button>
+      <button onClick={() => onEdit(task)} className="edit-btn" aria-label={`Editar "${task.title}"`} title="Editar">
+        <Pencil size={16} aria-hidden="true" />
+      </button>
       <button
-        onClick={() => onDelete(task.id)}
+        onClick={() => onDelete(task)}
         className="delete-btn"
         aria-label={`Excluir "${task.title}"`}
         title={isHabit ? 'Excluir o hábito (apaga todo o histórico)' : 'Excluir'}
       >
-        ✕
+        <Trash2 size={16} aria-hidden="true" />
       </button>
-    </li>
+    </m.li>
   )
 }

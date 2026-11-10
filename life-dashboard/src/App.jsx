@@ -1,4 +1,3 @@
-import { useState } from 'react'
 import { NAV_ITEMS } from './constants'
 import AccountWidget from './components/account/AccountWidget'
 import AgendaWidget, { UpcomingAppointments } from './components/agenda/AgendaWidget'
@@ -8,123 +7,95 @@ import BenefitsWidget from './components/finance/BenefitsWidget'
 import FinanceWidget from './components/finance/FinanceWidget'
 import InvestmentWidget from './components/finance/InvestmentWidget'
 import PlanningWidget from './components/finance/PlanningWidget'
-import Sidebar from './components/layout/Sidebar'
+import FloatingNav from './components/layout/FloatingNav'
+import Hero from './components/layout/Hero'
+import Highlights from './components/layout/Highlights'
+import Section from './components/layout/Section'
 import TaskWidget from './components/tasks/TaskWidget'
+import Toaster from './components/ui/Toaster'
+import { useActiveSection } from './hooks/useActiveSection'
 import { useAlerts } from './hooks/useAlerts'
+import { scrollToSection } from './lib/navigation'
 
-/** Saudação conforme a hora do dia. */
-function greeting() {
-  const hour = new Date().getHours()
-  if (hour < 12) return 'Bom dia'
-  if (hour < 18) return 'Boa tarde'
-  return 'Boa noite'
-}
-
-const SUBTITLES = {
-  overview: 'Um resumo rápido da sua vida financeira e do seu dia.',
-  tasks: 'Suas tarefas e hábitos, de ontem, de hoje e dos próximos dias.',
-  agenda: 'Registre seus compromissos e receba avisos antes de cada um.',
-  finance: 'Receitas, despesas, investimentos e benefícios.',
-  receivables: 'Acompanhe quem te deve e quando o dinheiro vai entrar.',
-  payables: 'Veja o que precisa pagar e o que está atrasado.',
-  planning: 'Escolha quanto das suas entradas vai para cada objetivo.',
-  alerts: 'Veja seus avisos e escolha o que quer receber e quando.',
-  account: 'Acesse seus dados em qualquer aparelho.',
-}
-
-/** Finanças tem duas abas internas. */
-function FinanceSection() {
-  const [tab, setTab] = useState('general')
-  return (
-    <div className="space-y-5">
-      <div className="segmented w-fit" role="group" aria-label="Abas de finanças">
-        <button aria-pressed={tab === 'general'} onClick={() => setTab('general')}>Lançamentos e investimentos</button>
-        <button aria-pressed={tab === 'benefits'} onClick={() => setTab('benefits')}>Benefícios</button>
-      </div>
-      {tab === 'general' ? (
-        <div className="grid items-start gap-6 xl:grid-cols-2">
-          <FinanceWidget />
-          <InvestmentWidget />
-        </div>
-      ) : (
-        <BenefitsWidget />
-      )}
-    </div>
-  )
-}
+const SECTION_IDS = NAV_ITEMS.map((item) => item.id)
 
 /**
- * Componente raiz: monta o layout e decide qual seção mostrar.
- *
- * A navegação aqui é só um `useState`, suficiente para estas telas.
- * Se o app crescer, o próximo passo natural é usar o React Router.
+ * Página única com as seções empilhadas, como no site de referência.
+ * A navegação flutuante leva a cada seção; o que é de hoje vem primeiro.
  */
 export default function App() {
-  const [section, setSection] = useState('overview')
   const alerts = useAlerts()
-  const current = NAV_ITEMS.find((n) => n.id === section)
-  const today = new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' })
+  const [active, setActive] = useActiveSection(SECTION_IDS)
 
   return (
-    <div className="min-h-screen">
-      <Sidebar active={section} onChange={setSection} alertCount={alerts.length} />
+    <>
+      <a
+        href="#conteudo"
+        className="sr-only z-50 rounded-full bg-ink px-5 py-3 font-medium text-canvas focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:px-5 focus:py-3"
+      >
+        Pular para o conteúdo
+      </a>
 
-      {/* md:pl-72 reserva o espaço da sidebar fixa em telas médias ou maiores */}
-      <main className="mx-auto max-w-7xl px-4 pb-10 pt-5 md:pl-72 md:pr-8 md:pt-8">
-        <header className="mb-6 flex animate-fade-up items-start justify-between gap-3">
-          <div>
-            <p className="text-sm font-medium text-slate-500 first-letter:uppercase dark:text-slate-400">{today}</p>
-            <h1 className="text-2xl font-extrabold tracking-tight sm:text-3xl">
-              {section === 'overview' ? `${greeting()}! 👋` : `${current.icon} ${current.label}`}
-            </h1>
-            <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">{SUBTITLES[section]}</p>
-          </div>
-          <button
-            onClick={() => setSection('alerts')}
-            className="relative grid h-11 w-11 shrink-0 place-items-center rounded-2xl border border-slate-200/70 bg-white text-lg shadow-soft transition hover:border-indigo-300 dark:border-slate-800 dark:bg-slate-900"
-            aria-label={`Alertas: ${alerts.length} ativo(s)`}
-          >
-            <span aria-hidden>🔔</span>
-            {alerts.length > 0 && (
-              <span className="absolute -right-1 -top-1 grid h-5 min-w-5 place-items-center rounded-full bg-red-600 px-1 text-[11px] font-bold text-white">{alerts.length}</span>
-            )}
-          </button>
-        </header>
+      <FloatingNav active={active} onNavigate={setActive} alertCount={alerts.length} />
 
-        {section === 'overview' && (
-          <div className="space-y-6">
+      <main id="conteudo" className="px-4 pb-32 pt-4 sm:px-6 sm:pt-6 md:pb-20 md:pr-[7.5rem] xl:px-[7.5rem]">
+        <div className="mx-auto max-w-5xl space-y-20">
+          <section id="hoje" aria-label="Hoje" tabIndex={-1} className="scroll-mt-6 space-y-6 outline-none">
+            <Hero alertCount={alerts.length} />
+            <Highlights />
             {alerts.length > 0 && (
-              <section aria-label="Avisos" className="space-y-2">
-                <AlertList alerts={alerts.slice(0, 3)} onOpen={setSection} />
+              <div className="space-y-2">
+                <AlertList alerts={alerts.slice(0, 3)} onOpen={scrollToSection} />
                 {alerts.length > 3 && (
-                  <button className="btn-ghost text-xs font-semibold text-indigo-600 dark:text-indigo-400" onClick={() => setSection('alerts')}>
-                    Ver todos os {alerts.length} avisos →
-                  </button>
+                  <a href="#alertas" className="btn-ghost">
+                    Ver todos os {alerts.length} avisos
+                  </a>
                 )}
-              </section>
+              </div>
             )}
-            <div className="grid items-start gap-6 xl:grid-cols-2">
-              <div className="space-y-6">
-                <FinanceWidget compact />
-              </div>
-              <div className="space-y-6">
-                <TaskWidget />
-                <UpcomingAppointments onOpen={() => setSection('agenda')} />
-                <BillWidget kind="payable" compact onOpen={() => setSection('payables')} />
-                <BillWidget kind="receivable" compact onOpen={() => setSection('receivables')} />
-              </div>
+            <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
+              <TaskWidget />
+              <UpcomingAppointments onOpen={() => scrollToSection('agenda')} />
             </div>
-          </div>
-        )}
-        {section === 'tasks' && <TaskWidget />}
-        {section === 'agenda' && <AgendaWidget />}
-        {section === 'finance' && <FinanceSection />}
-        {section === 'receivables' && <BillWidget key="receivable" kind="receivable" />}
-        {section === 'payables' && <BillWidget key="payable" kind="payable" />}
-        {section === 'planning' && <PlanningWidget />}
-        {section === 'alerts' && <AlertsWidget alerts={alerts} onOpen={setSection} />}
-        {section === 'account' && <AccountWidget />}
+          </section>
+
+          <Section id="agenda" title="Agenda" description="Registre seus compromissos. Você recebe avisos antes de cada um.">
+            <AgendaWidget />
+          </Section>
+
+          <Section id="financas" title="Finanças" description="Receitas, despesas e o que ainda está previsto para o mês.">
+            <FinanceWidget />
+          </Section>
+
+          <Section id="contas" title="Contas" description="O que você precisa pagar e o que tem para receber.">
+            <div className="grid items-start gap-6 xl:grid-cols-2">
+              <BillWidget key="payable" kind="payable" />
+              <BillWidget key="receivable" kind="receivable" />
+            </div>
+          </Section>
+
+          <Section id="guardado" title="Guardado e investimentos" description="Quanto você guardou, quanto rendeu e o saldo dos seus benefícios.">
+            <InvestmentWidget />
+            <BenefitsWidget />
+          </Section>
+
+          <Section id="planejamento" title="Planejamento" description="Escolha quanto das suas entradas vai para cada objetivo.">
+            <PlanningWidget />
+          </Section>
+
+          <Section id="alertas" title="Alertas" description="Veja seus avisos e escolha o que quer receber e quando.">
+            <AlertsWidget alerts={alerts} onOpen={scrollToSection} />
+          </Section>
+
+          <Section id="conta" title="Sua conta" description="Seu nome e o acesso aos seus dados em qualquer aparelho.">
+            <AccountWidget />
+          </Section>
+
+          <footer className="pb-4 text-center text-sm text-muted">Vida Financeira · seus dados ficam com você</footer>
+        </div>
       </main>
-    </div>
+
+      <Toaster />
+    </>
   )
 }

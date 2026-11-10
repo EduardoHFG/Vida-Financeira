@@ -7,7 +7,9 @@ import { useInvestmentStore } from '../store/useInvestmentStore'
 import { usePayableStore } from '../store/usePayableStore'
 import { usePlanStore } from '../store/usePlanStore'
 import { useReceivableStore } from '../store/useReceivableStore'
+import { useProfileStore } from '../store/useProfileStore'
 import { useTaskStore } from '../store/useTaskStore'
+import { sanitizeAgenda, sanitizeAlerts, sanitizeBenefits, sanitizeBills, sanitizeFinance, sanitizeInvestments, sanitizePlan, sanitizeProfile, sanitizeTasks } from '../utils/sanitize'
 import { subscribePush, unsubscribePush } from './push'
 import { supabase } from './supabase'
 
@@ -17,15 +19,16 @@ import { supabase } from './supabase'
  * Vale a alteração mais recente de cada store.
  */
 const DOCS = [
-  { key: 'tasks', store: useTaskStore, fields: ['tasks'] },
-  { key: 'finance', store: useFinanceStore, fields: ['transactions'] },
-  { key: 'investments', store: useInvestmentStore, fields: ['investments'] },
-  { key: 'receivables', store: useReceivableStore, fields: ['items'] },
-  { key: 'payables', store: usePayableStore, fields: ['items'] },
-  { key: 'agenda', store: useAgendaStore, fields: ['appointments'] },
-  { key: 'benefits', store: useBenefitStore, fields: ['benefits', 'entries'] },
-  { key: 'plan', store: usePlanStore, fields: ['buckets'], settings: true },
-  { key: 'alerts', store: useAlertStore, fields: ['checkin', 'agenda', 'payables', 'receivables', 'dismissed'], settings: true },
+  { key: 'tasks', store: useTaskStore, fields: ['tasks'], sanitize: sanitizeTasks },
+  { key: 'finance', store: useFinanceStore, fields: ['transactions'], sanitize: sanitizeFinance },
+  { key: 'investments', store: useInvestmentStore, fields: ['investments'], sanitize: sanitizeInvestments },
+  { key: 'receivables', store: useReceivableStore, fields: ['items'], sanitize: sanitizeBills },
+  { key: 'payables', store: usePayableStore, fields: ['items'], sanitize: sanitizeBills },
+  { key: 'agenda', store: useAgendaStore, fields: ['appointments'], sanitize: sanitizeAgenda },
+  { key: 'benefits', store: useBenefitStore, fields: ['benefits', 'entries'], sanitize: sanitizeBenefits },
+  { key: 'plan', store: usePlanStore, fields: ['buckets'], settings: true, sanitize: sanitizePlan },
+  { key: 'profile', store: useProfileStore, fields: ['name'], settings: true, sanitize: sanitizeProfile },
+  { key: 'alerts', store: useAlertStore, fields: ['checkin', 'agenda', 'payables', 'receivables', 'dismissed'], settings: true, sanitize: sanitizeAlerts },
 ]
 
 const SYNCED_USER_KEY = 'life-dashboard:synced-user'
@@ -67,7 +70,8 @@ function schedule(doc) {
 
 function apply(doc, row) {
   applying = true
-  doc.store.setState(row.data)
+  // Dados da nuvem passam pela mesma validação do LocalStorage.
+  doc.store.setState(row.data && typeof row.data === 'object' ? doc.sanitize(row.data) : {})
   applying = false
   lastSeen[doc.key] = row.updated_at
 }

@@ -1,80 +1,160 @@
+import { AnimatePresence } from 'motion/react'
+import { PiggyBank, Plus } from 'lucide-react'
 import { useMemo, useState } from 'react'
+import { removeWithUndo } from '../../lib/undo'
 import { useInvestmentStore } from '../../store/useInvestmentStore'
+import { toast } from '../../store/useToastStore'
 import { formatCurrency, formatPercent, summarizeInvestments } from '../../utils/finance'
+import { LIMITS, isFilled, isValidAmount } from '../../utils/validation'
+import AnimatedNumber from '../ui/AnimatedNumber'
+import Modal from '../ui/Modal'
+import MoneyInput from '../ui/MoneyInput'
 import InvestmentChart from './InvestmentChart'
 import InvestmentItem from './InvestmentItem'
 
+/** Cadastro e edição de um investimento. */
+function InvestmentForm({ initial, onSubmit }) {
+  const [name, setName] = useState(initial?.name ?? '')
+  const [invested, setInvested] = useState(initial ? String(initial.invested) : '')
+  const [current, setCurrent] = useState(initial ? String(initial.current) : '')
+  const [tried, setTried] = useState(false)
+
+  const errors = {
+    name: isFilled(name) ? null : 'Dê um nome (ex.: CDB, Cofrinho).',
+    invested: isValidAmount(invested, { allowZero: Boolean(initial) }) ? null : 'Digite quanto você colocou.',
+    current: current === '' && !initial ? null : isValidAmount(current, { allowZero: true }) ? null : 'Digite quanto vale hoje.',
+  }
+  const show = (field) => (tried ? errors[field] : null)
+
+  const handleSubmit = (event) => {
+    event.preventDefault()
+    setTried(true)
+    if (Object.values(errors).some(Boolean)) return
+    onSubmit({ name: name.trim(), invested: Number(invested), current: current === '' ? '' : Number(current) })
+  }
+
+  return (
+    <form onSubmit={handleSubmit} className="space-y-4" noValidate>
+      <div>
+        <label className="label" htmlFor="inv-name">Nome</label>
+        <input id="inv-name" className="input" placeholder="Ex.: CDB, Cofrinho" maxLength={LIMITS.name} value={name} onChange={(e) => setName(e.target.value)} aria-invalid={Boolean(show('name')) || undefined} />
+        {show('name') && <p className="field-error">{show('name')}</p>}
+      </div>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <div>
+          <label className="label" htmlFor="inv-invested">{initial ? 'Total aportado' : 'Quanto você colocou'}</label>
+          <MoneyInput id="inv-invested" value={invested} onChange={setInvested} invalid={Boolean(show('invested'))} />
+          {show('invested') && <p className="field-error">{show('invested')}</p>}
+        </div>
+        <div>
+          <label className="label" htmlFor="inv-current">{initial ? 'Valor atual' : 'Valor atual (opcional)'}</label>
+          <MoneyInput id="inv-current" value={current} onChange={setCurrent} invalid={Boolean(show('current'))} />
+          {show('current') && <p className="field-error">{show('current')}</p>}
+        </div>
+      </div>
+      <button type="submit" className="btn-primary w-full">{initial ? 'Salvar alterações' : 'Adicionar investimento'}</button>
+    </form>
+  )
+}
+
 /**
- * Widget de dinheiro guardado / investido (componente container).
- * Mostra o total, o rendimento geral, um gráfico em % por investimento e a lista.
+ * Dinheiro guardado / investido (componente container): resumo com números grandes,
+ * lista e o gráfico de rendimento em card próprio.
  */
 export default function InvestmentWidget() {
   const investments = useInvestmentStore((s) => s.investments)
   const addInvestment = useInvestmentStore((s) => s.addInvestment)
+  const updateInvestment = useInvestmentStore((s) => s.updateInvestment)
   const updateCurrent = useInvestmentStore((s) => s.updateCurrent)
   const addContribution = useInvestmentStore((s) => s.addContribution)
-  const deleteInvestment = useInvestmentStore((s) => s.deleteInvestment)
-  const updateInvestment = useInvestmentStore((s) => s.updateInvestment)
 
-  const [name, setName] = useState('')
-  const [invested, setInvested] = useState('')
-  const [current, setCurrent] = useState('')
-
+  const [modal, setModal] = useState(null) // null | { item? }
   const summary = useMemo(() => summarizeInvestments(investments), [investments])
   const positive = summary.gain >= 0
 
-  const handleSubmit = (event) => {
-    event.preventDefault()
-    if (!name.trim() || !Number(invested) || Number(invested) <= 0) return
-    addInvestment({ name, invested, current }) // valor atual vazio = igual ao aportado
-    setName('')
-    setInvested('')
-    setCurrent('')
-  }
+  const remove = (investment) =>
+    removeWithUndo(`Excluído: ${investment.name}`, [{ store: useInvestmentStore, field: 'investments', match: (i) => i.id === investment.id }])
 
   return (
-    <section className="card space-y-5" aria-labelledby="invest-title">
-      <h2 id="invest-title" className="card-title">
-        <span className="icon-badge bg-amber-100 dark:bg-amber-500/15">🏦</span>
-        Guardado e investimentos
-      </h2>
+    <>
+      <section className="card space-y-6" aria-labelledby="invest-title">
+        <header className="flex flex-wrap items-center justify-between gap-3">
+          <h3 id="invest-title" className="card-title">
+            <span className="icon-badge">
+              <PiggyBank size={20} aria-hidden="true" />
+            </span>
+            Investimentos
+          </h3>
+          <button className="btn-primary" onClick={() => setModal({})}>
+            <Plus size={18} aria-hidden="true" />
+            Novo investimento
+          </button>
+        </header>
 
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 xl:grid-cols-1 2xl:grid-cols-3">
-        <div className="stat">
-          <p className="stat-label">Total guardado</p>
-          <p className="stat-value text-indigo-600 dark:text-indigo-400">{formatCurrency(summary.current)}</p>
+        <div className="grid gap-3 sm:grid-cols-3">
+          <div className="stat">
+            <p className="stat-label">Total guardado</p>
+            <AnimatedNumber value={summary.current} format={formatCurrency} className="stat-value block" />
+          </div>
+          <div className="stat">
+            <p className="stat-label">Total aportado</p>
+            <p className="stat-value">{formatCurrency(summary.invested)}</p>
+          </div>
+          <div className="stat">
+            <p className="stat-label">Rendimento</p>
+            <AnimatedNumber value={summary.percent} format={formatPercent} className={`stat-value block ${positive ? 'text-info' : 'text-loss'}`} />
+            <p className="tabular text-sm font-medium text-muted">
+              {positive ? '+' : '−'} {formatCurrency(Math.abs(summary.gain))}
+            </p>
+          </div>
         </div>
-        <div className="stat">
-          <p className="stat-label">Total aportado</p>
-          <p className="stat-value">{formatCurrency(summary.invested)}</p>
-        </div>
-        <div className="stat">
-          <p className="stat-label">Rendimento</p>
-          <p className={`stat-value ${positive ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-600 dark:text-red-400'}`}>
-            {formatPercent(summary.percent)}
-          </p>
-          <p className="text-xs text-slate-400">{positive ? '+' : '−'} {formatCurrency(Math.abs(summary.gain))}</p>
-        </div>
-      </div>
 
-      {investments.length > 0 && <InvestmentChart investments={investments} />}
+        {investments.length === 0 ? (
+          <div className="empty">
+            <p>Cadastre onde seu dinheiro está guardado para acompanhar o rendimento.</p>
+            <button className="btn-outline mt-4" onClick={() => setModal({})}>
+              Cadastrar o primeiro
+            </button>
+          </div>
+        ) : (
+          <ul className="divide-y divide-ink/10">
+            <AnimatePresence initial={false}>
+              {investments.map((inv) => (
+                <InvestmentItem
+                  key={inv.id}
+                  investment={inv}
+                  onUpdateCurrent={(id, v) => {
+                    updateCurrent(id, v)
+                    toast('Valor atualizado')
+                  }}
+                  onContribute={(id, v) => {
+                    addContribution(id, v)
+                    toast('Aporte registrado')
+                  }}
+                  onEdit={(item) => setModal({ item })}
+                  onDelete={remove}
+                />
+              ))}
+            </AnimatePresence>
+          </ul>
+        )}
+      </section>
 
-      <form onSubmit={handleSubmit} className="grid gap-2 rounded-2xl border border-slate-100 bg-slate-50/60 p-3 dark:border-slate-800 dark:bg-slate-800/30 sm:grid-cols-2">
-        <input className="input" placeholder="Nome (ex.: CDB, Cofrinho)" value={name} onChange={(e) => setName(e.target.value)} aria-label="Nome do investimento" />
-        <input className="input" type="number" step="0.01" min="0" placeholder="Quanto colocou (R$)" value={invested} onChange={(e) => setInvested(e.target.value)} aria-label="Valor aportado" />
-        <input className="input" type="number" step="0.01" min="0" placeholder="Valor atual (opcional)" value={current} onChange={(e) => setCurrent(e.target.value)} aria-label="Valor atual" />
-        <button type="submit" className="btn-primary">Adicionar</button>
-      </form>
+      <InvestmentChart investments={investments} onCreate={() => setModal({})} />
 
-      {investments.length === 0 ? (
-        <p className="empty">Cadastre onde seu dinheiro está guardado para acompanhar o rendimento.</p>
-      ) : (
-        <ul className="divide-y divide-slate-100 dark:divide-slate-800">
-          {investments.map((inv) => (
-            <InvestmentItem key={inv.id} investment={inv} onUpdateCurrent={updateCurrent} onContribute={addContribution} onEdit={updateInvestment} onDelete={deleteInvestment} />
-          ))}
-        </ul>
+      {modal && (
+        <Modal title={modal.item ? `Editar: ${modal.item.name}` : 'Novo investimento'} onClose={() => setModal(null)}>
+          <InvestmentForm
+            initial={modal.item}
+            onSubmit={(data) => {
+              if (modal.item) updateInvestment(modal.item.id, data)
+              else addInvestment(data) // valor atual vazio = igual ao aportado
+              setModal(null)
+              toast(modal.item ? 'Alterações salvas' : 'Investimento adicionado')
+            }}
+          />
+        </Modal>
       )}
-    </section>
+    </>
   )
 }
