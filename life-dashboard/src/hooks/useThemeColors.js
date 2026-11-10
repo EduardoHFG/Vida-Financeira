@@ -13,7 +13,6 @@ export function useThemeColors() {
     const css = getComputedStyle(document.documentElement)
     const rgb = (name, alpha = 1) => `rgb(${css.getPropertyValue(name).trim()} / ${alpha})`
     return {
-      theme,
       income: rgb('--data-in'),
       expense: rgb('--data-out'),
       invest: rgb('--data-inv'),

@@ -51,7 +51,7 @@ export default function PlanningWidget() {
             Simular outro valor
           </label>
           <div className="mt-1">
-            <MoneyInput id="plan-sim" value={simulated} onChange={setSimulated} className="text-base" />
+            <MoneyInput id="plan-sim" value={simulated} onChange={setSimulated} size="base" />
           </div>
         </div>
         <div className="stat">

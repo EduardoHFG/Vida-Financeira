@@ -61,7 +61,7 @@ export default function InvestmentItem({ investment, onUpdateCurrent, onContribu
           <label htmlFor={inputId} className="sr-only">
             Valor para {investment.name}
           </label>
-          <MoneyInput id={inputId} value={value} onChange={setValue} invalid={Boolean(error)} className="text-base" />
+          <MoneyInput id={inputId} value={value} onChange={setValue} invalid={Boolean(error)} size="base" />
         </div>
         <div className="grid grid-cols-2 gap-2 sm:flex">
           <button type="button" onClick={() => run(onUpdateCurrent)} className="btn-outline px-4 text-sm">

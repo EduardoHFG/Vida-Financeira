@@ -40,8 +40,12 @@ export default function App() {
 
       <main id="conteudo" className="px-4 pb-32 pt-4 sm:px-6 sm:pt-6 md:pb-20 md:pr-[7.5rem] xl:px-[7.5rem]">
         <div className="mx-auto max-w-5xl space-y-20">
-          <section id="hoje" aria-label="Hoje" tabIndex={-1} className="scroll-mt-6 space-y-6 outline-none">
+          <section id="hoje" aria-labelledby="hoje-title" tabIndex={-1} className="scroll-mt-6 space-y-6 outline-none">
             <Hero alertCount={alerts.length} />
+            {/* Título só para leitores de tela: mantém a ordem h1 > h2 > h3. */}
+            <h2 id="hoje-title" className="sr-only">
+              Hoje
+            </h2>
             <Highlights />
             {alerts.length > 0 && (
               <div className="space-y-2">

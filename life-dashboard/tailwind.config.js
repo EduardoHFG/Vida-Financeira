@@ -30,15 +30,6 @@ export default {
       transitionTimingFunction: {
         soft: 'cubic-bezier(.2,.7,.2,1)',
       },
-      keyframes: {
-        'fade-up': {
-          from: { opacity: '0', transform: 'translateY(12px)' },
-          to: { opacity: '1', transform: 'translateY(0)' },
-        },
-      },
-      animation: {
-        'fade-up': 'fade-up .5s cubic-bezier(.2,.7,.2,1) both',
-      },
     },
   },
   plugins: [],

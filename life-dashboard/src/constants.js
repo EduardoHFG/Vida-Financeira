@@ -103,8 +103,6 @@ export const BILL_CONFIG = {
     doneAction: 'Recebi', newLabel: 'Novo valor',
     addLabel: 'Adicionar valor a receber',
     empty: 'Nenhum valor a receber cadastrado.',
-    doneConfirm:
-      'Este valor já foi recebido.\n\nOK = excluir também a receita lançada nas Finanças\nCancelar = manter a receita no saldo',
   },
   payable: {
     title: 'Contas a pagar',
@@ -122,8 +120,6 @@ export const BILL_CONFIG = {
     doneAction: 'Paguei', newLabel: 'Nova conta',
     addLabel: 'Adicionar conta a pagar',
     empty: 'Nenhuma conta a pagar cadastrada.',
-    doneConfirm:
-      'Esta conta já foi paga.\n\nOK = excluir também a despesa lançada nas Finanças\nCancelar = manter a despesa no saldo',
   },
 }
 

@@ -1,5 +1,3 @@
-import { formatCurrency } from '../../utils/finance'
-
 /** Valores curtos no eixo Y: 1500 -> "1,5 mil". */
 export const compactNumber = new Intl.NumberFormat('pt-BR', { notation: 'compact', maximumFractionDigits: 1 })
 
@@ -82,5 +80,3 @@ export function ChartEmpty({ message, actionLabel, onAction }) {
     </div>
   )
 }
-
-export const money = (value) => formatCurrency(value)
