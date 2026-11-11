@@ -82,7 +82,17 @@ export const sanitizeAgenda = (saved) => pickList(saved, 'appointments', validAp
 export const sanitizeBenefits = (saved) => ({ ...pickList(saved, 'benefits', validBenefit), ...pickList(saved, 'entries', validEntry) })
 export const sanitizePlan = (saved) => pickList(saved, 'buckets', validBucket)
 export const sanitizeTheme = (saved) => (['dark', 'light'].includes(saved.theme) ? { theme: saved.theme } : {})
-export const sanitizeProfile = (saved) => (isStr(saved.name) ? { name: saved.name.slice(0, 60) } : {})
+/** Foto de perfil: vazia ou uma imagem JPEG/PNG/WebP em base64 de até ~300 KB (nunca outro tipo de endereço). */
+export const MAX_PHOTO_LENGTH = 300_000
+export const isValidPhoto = (v) =>
+  v === '' || (isStr(v) && v.length <= MAX_PHOTO_LENGTH && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/]+={0,2}$/.test(v))
+
+export function sanitizeProfile(saved) {
+  const out = {}
+  if (isStr(saved.name)) out.name = saved.name.slice(0, 60)
+  if (isValidPhoto(saved.photo)) out.photo = saved.photo
+  return out
+}
 
 /** Mapa de { id: data em ms } (avisos dispensados/enviados). */
 const timestamps = (map) => Object.fromEntries(Object.entries(map).filter(([key, at]) => isStr(key) && isNum(at)))

@@ -1,5 +1,5 @@
 import { AnimatePresence } from 'motion/react'
-import { ChevronLeft, ChevronRight, ListChecks } from 'lucide-react'
+import { ChevronLeft, ChevronRight, ListChecks, Plus } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { PRIORITIES, TASK_CATEGORIES, WEEKDAYS } from '../../constants'
 import { removeWithUndo } from '../../lib/undo'
@@ -72,6 +72,7 @@ export default function TaskWidget() {
   const [status, setStatus] = useState('all')
   const [category, setCategory] = useState('all')
   const [editing, setEditing] = useState(null)
+  const [creating, setCreating] = useState(false)
   const [confirming, setConfirming] = useState(null)
 
   const dayTasks = useMemo(() => tasksForDay(tasks, selected, today), [tasks, selected, today])
@@ -116,15 +117,21 @@ export default function TaskWidget() {
   return (
     <section id="checkin" tabIndex={-1} className="card scroll-mt-6 space-y-5 outline-none" aria-labelledby="tasks-title">
       <header className="flex flex-wrap items-center justify-between gap-3">
-        <h3 id="tasks-title" className="card-title">
+        <h2 id="tasks-title" className="card-title">
           <span className="icon-badge">
             <ListChecks size={20} aria-hidden="true" />
           </span>
           {dayTitle}
-        </h3>
-        <span className="badge tile tabular px-3 py-1 text-sm">
-          {doneCount}/{dayTasks.length} concluídas
-        </span>
+        </h2>
+        <div className="flex items-center gap-2">
+          <span className="badge tile tabular hidden px-3 py-1 text-sm sm:inline-flex">
+            {doneCount}/{dayTasks.length} concluídas
+          </span>
+          <button type="button" className="btn-primary min-h-10 px-4 text-sm" onClick={() => setCreating(true)}>
+            <Plus size={18} aria-hidden="true" />
+            Novo
+          </button>
+        </div>
       </header>
 
       <div className="space-y-2">
@@ -161,14 +168,6 @@ export default function TaskWidget() {
         </p>
       )}
 
-      <TaskForm
-        onSubmit={(data) => {
-          addTask(data)
-          toast(data.recurrence === 'once' ? 'Tarefa adicionada' : 'Hábito criado')
-        }}
-        defaultDate={selected}
-      />
-
       <div className="flex flex-wrap items-center gap-2">
         <div className="segmented" role="group" aria-label="Filtrar por situação">
           {STATUS_FILTERS.map((f) => (
@@ -187,7 +186,7 @@ export default function TaskWidget() {
       </div>
 
       {visibleTasks.length === 0 ? (
-        <p className="empty">{dayTasks.length === 0 ? 'Nada para esse dia. Crie seu primeiro hábito no campo acima.' : 'Nada nesse filtro.'}</p>
+        <p className="empty">{dayTasks.length === 0 ? 'Nada para esse dia. Toque em Novo para criar uma tarefa ou um hábito.' : 'Nada nesse filtro.'}</p>
       ) : (
         <ul className="-mx-1 space-y-1">
           <AnimatePresence initial={false}>
@@ -212,6 +211,19 @@ export default function TaskWidget() {
         <button onClick={clearCompleted} className="btn-ghost">
           Limpar tarefas concluídas
         </button>
+      )}
+
+      {creating && (
+        <Modal title="Novo check-in" onClose={() => setCreating(false)} wide>
+          <TaskForm
+            defaultDate={selected}
+            onSubmit={(data) => {
+              addTask(data)
+              setCreating(false)
+              toast(data.recurrence === 'once' ? 'Tarefa adicionada' : 'Hábito criado')
+            }}
+          />
+        </Modal>
       )}
 
       {editing && (

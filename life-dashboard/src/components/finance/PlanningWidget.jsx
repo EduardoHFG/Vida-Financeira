@@ -32,12 +32,12 @@ export default function PlanningWidget() {
   return (
     <section className="card space-y-6" aria-labelledby="plan-title">
       <header className="flex flex-wrap items-center justify-between gap-3">
-        <h3 id="plan-title" className="card-title">
+        <h2 id="plan-title" className="card-title">
           <span className="icon-badge">
             <Target size={20} aria-hidden="true" />
           </span>
           Divisão das entradas
-        </h3>
+        </h2>
         <MonthNav value={month} onChange={setMonth} />
       </header>
 

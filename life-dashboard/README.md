@@ -19,7 +19,7 @@ npm run dev
 
 ```
 src/
-├── App.jsx                  # layout + navegação entre seções
+├── App.jsx                  # tela de entrar + abas (/agenda, /financas…)
 ├── constants.js             # categorias, prioridades, menu
 ├── store/                   # estado global (Zustand + LocalStorage)
 │   ├── useTaskStore.js
@@ -29,7 +29,8 @@ src/
 │   ├── dates.js
 │   └── finance.js           # saldo e agregação por dia/semana/mês
 └── components/
-    ├── layout/              # Sidebar, ThemeToggle
+    ├── auth/                # AuthScreen: entrar, criar conta, recuperar senha
+    ├── layout/              # AppHeader (abas no computador), TabBar (abas no celular), Hero, Page
     ├── tasks/               # TaskWidget, TaskForm, TaskItem
     └── finance/             # FinanceWidget, FinanceChart, BalanceCards,
                              # TransactionForm, TransactionList

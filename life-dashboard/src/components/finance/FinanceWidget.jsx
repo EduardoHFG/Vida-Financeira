@@ -76,12 +76,12 @@ export default function FinanceWidget() {
 
       <section className="card space-y-4" aria-labelledby="tx-title">
         <header className="flex flex-wrap items-center justify-between gap-3">
-          <h3 id="tx-title" className="card-title">
+          <h2 id="tx-title" className="card-title">
             <span className="icon-badge">
               <ReceiptText size={20} aria-hidden="true" />
             </span>
             Últimas transações
-          </h3>
+          </h2>
           <button className="btn-primary" onClick={() => setCreating(true)}>
             <Plus size={18} aria-hidden="true" />
             Novo lançamento

@@ -135,12 +135,12 @@ export default function BenefitsWidget() {
   return (
     <section className="card space-y-6" aria-labelledby="benefits-title">
       <header className="flex flex-wrap items-center justify-between gap-3">
-        <h3 id="benefits-title" className="card-title">
+        <h2 id="benefits-title" className="card-title">
           <span className="icon-badge">
             <UtensilsCrossed size={20} aria-hidden="true" />
           </span>
           Benefícios
-        </h3>
+        </h2>
         <button className="btn-primary" onClick={() => setModal({ kind: 'benefit' })}>
           <Plus size={18} aria-hidden="true" />
           Novo benefício
@@ -164,7 +164,7 @@ export default function BenefitsWidget() {
               <article key={benefit.id} className="stat group space-y-4">
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
-                    <h4 className="truncate text-base font-semibold">{benefit.name}</h4>
+                    <h3 className="truncate text-base font-semibold">{benefit.name}</h3>
                     <p className={`tabular mt-1 text-3xl font-bold ${summary.balance < 0 ? 'text-loss' : ''}`}>
                       {summary.balance < 0 ? '−' : ''}
                       {formatCurrency(Math.abs(summary.balance))}

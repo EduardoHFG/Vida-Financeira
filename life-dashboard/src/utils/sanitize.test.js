@@ -2,7 +2,7 @@
 // Usa o executor de testes que já vem no Node (node --test), sem dependências.
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { mergeWith, sanitizeAlerts, sanitizeBills, sanitizeFinance, sanitizePlan, sanitizeTasks } from './sanitize.js'
+import { mergeWith, sanitizeAlerts, sanitizeBills, sanitizeFinance, sanitizePlan, sanitizeProfile, sanitizeTasks } from './sanitize.js'
 
 test('mantém tarefas de todas as versões do app', () => {
   const tasks = [
@@ -43,4 +43,15 @@ test('preferências de alerta são completadas com os valores padrão', () => {
   assert.equal(result.agenda.enabled, false)
   assert.deepEqual(result.agenda.offsets, [1])
   assert.equal(result.agenda.time, '08:00')
+})
+
+test('foto de perfil: aceita só imagem em base64 (ou vazia) e ignora o resto', () => {
+  const photo = 'data:image/jpeg;base64,/9j/4AAQSkZJRg=='
+  assert.deepEqual(sanitizeProfile({ name: 'Ana', photo }), { name: 'Ana', photo })
+  assert.deepEqual(sanitizeProfile({ photo: '' }), { photo: '' })
+  // perfil salvo antes da foto existir continua válido
+  assert.deepEqual(sanitizeProfile({ name: 'Ana' }), { name: 'Ana' })
+  for (const bad of ['javascript:alert(1)', 'https://site.com/foto.jpg', 'data:image/svg+xml;base64,PHN2Zz4=', 'data:text/html;base64,PGI+', photo + '"onerror="x', 'data:image/png;base64,' + 'A'.repeat(300_000), 42]) {
+    assert.equal('photo' in sanitizeProfile({ photo: bad }), false, String(bad).slice(0, 40))
+  }
 })

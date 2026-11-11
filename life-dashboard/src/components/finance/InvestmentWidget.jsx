@@ -79,12 +79,12 @@ export default function InvestmentWidget() {
     <>
       <section className="card space-y-6" aria-labelledby="invest-title">
         <header className="flex flex-wrap items-center justify-between gap-3">
-          <h3 id="invest-title" className="card-title">
+          <h2 id="invest-title" className="card-title">
             <span className="icon-badge">
               <PiggyBank size={20} aria-hidden="true" />
             </span>
             Investimentos
-          </h3>
+          </h2>
           <button className="btn-primary" onClick={() => setModal({})}>
             <Plus size={18} aria-hidden="true" />
             Novo investimento

@@ -6,7 +6,7 @@ import { useThemeStore } from '../../store/useThemeStore'
  * Durante a troca, a classe "theme-switching" no <html> faz as cores mudarem com transição
  * (desligada para quem prefere menos movimento).
  */
-export default function ThemeToggle({ className = '', tooltip = false }) {
+export default function ThemeToggle({ className = '' }) {
   const theme = useThemeStore((state) => state.theme)
   const toggleTheme = useThemeStore((state) => state.toggleTheme)
   const isDark = theme === 'dark'
@@ -23,13 +23,8 @@ export default function ThemeToggle({ className = '', tooltip = false }) {
   }
 
   return (
-    <button onClick={handleClick} className={`group relative icon-btn ${className}`} aria-label={label}>
+    <button type="button" onClick={handleClick} className={`icon-btn ${className}`} aria-label={label} title={label}>
       {isDark ? <Sun size={22} strokeWidth={1.75} aria-hidden="true" /> : <Moon size={22} strokeWidth={1.75} aria-hidden="true" />}
-      {tooltip && (
-        <span className="nav-tip right-full mr-3" aria-hidden="true">
-          {label}
-        </span>
-      )}
     </button>
   )
 }

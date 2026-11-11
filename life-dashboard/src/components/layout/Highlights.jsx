@@ -16,12 +16,12 @@ function monthBalance(transactions) {
     .reduce((sum, o) => sum + (o.type === 'income' ? o.amount : -o.amount), 0)
 }
 
-function Highlight({ label, children, caption }) {
+function Highlight({ label, children, caption, className = "" }) {
   return (
-    <article className="card flex flex-col items-center justify-center gap-3 py-8 text-center [container-type:inline-size] sm:py-10">
-      <h3 className="text-lg font-medium">{label}</h3>
+    <article className={`card flex flex-col items-center justify-center gap-2 py-5 text-center [container-type:inline-size] sm:gap-3 sm:py-10 ${className}`}>
+      <h2 className="text-base font-medium sm:text-lg">{label}</h2>
       {children}
-      <p className="text-sm font-medium text-muted">{caption}</p>
+      <p className="text-xs font-medium text-muted sm:text-sm">{caption}</p>
     </article>
   )
 }
@@ -43,8 +43,8 @@ export default function Highlights() {
   const month = formatMonthLabel(new Date()).split(' de ')[0]
 
   return (
-    <div className="grid gap-6 lg:grid-cols-3">
-      <Highlight label="Saldo do mês" caption={`Receitas menos despesas em ${month}`}>
+    <div className="grid grid-cols-2 gap-3 sm:gap-6 lg:grid-cols-3">
+      <Highlight className="col-span-2 lg:col-span-1" label="Saldo do mês" caption={`Receitas menos despesas em ${month}`}>
         <AnimatedNumber
           value={balance}
           className={`big-number whitespace-nowrap text-[clamp(1.75rem,13cqi,4.5rem)] ${balance < 0 ? "text-loss" : ""}`}
@@ -61,7 +61,7 @@ export default function Highlights() {
 
       <Highlight label="Sequência" caption={hasHabits ? (streak === 1 ? 'dia seguido no seu melhor hábito' : 'dias seguidos no seu melhor hábito') : 'Crie um hábito para começar'}>
         <span className="flex items-center gap-2">
-          <Flame size={40} strokeWidth={1.75} className={streak > 0 ? 'text-warn' : 'text-muted'} aria-hidden="true" />
+          <Flame size={32} strokeWidth={1.75} className={streak > 0 ? 'text-warn' : 'text-muted'} aria-hidden="true" />
           <AnimatedNumber value={streak} className="big-number" format={(v) => String(Math.round(v))} />
         </span>
       </Highlight>

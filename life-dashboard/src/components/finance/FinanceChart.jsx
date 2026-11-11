@@ -84,12 +84,12 @@ export default function FinanceChart({ transactions, bills, onCreate }) {
   return (
     <section className="card space-y-5" aria-labelledby="chart-title">
       <header className="flex flex-wrap items-center justify-between gap-3">
-        <h3 id="chart-title" className="card-title">
+        <h2 id="chart-title" className="card-title">
           <span className="icon-badge">
             <ChartColumn size={20} aria-hidden="true" />
           </span>
           Receitas x Despesas
-        </h3>
+        </h2>
         <div className="flex flex-wrap items-center gap-2">
           <MonthNav value={month} onChange={setMonth} />
           <div className="segmented" role="group" aria-label="Agrupar por">

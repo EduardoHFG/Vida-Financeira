@@ -1,31 +1,96 @@
+import { useEffect, useRef } from 'react'
 import { NAV_ITEMS } from './constants'
 import AccountWidget from './components/account/AccountWidget'
 import AgendaWidget, { UpcomingAppointments } from './components/agenda/AgendaWidget'
 import AlertsWidget, { AlertList } from './components/alerts/AlertsWidget'
+import AuthScreen, { LoadingScreen } from './components/auth/AuthScreen'
 import BillWidget from './components/bills/BillWidget'
 import BenefitsWidget from './components/finance/BenefitsWidget'
 import FinanceWidget from './components/finance/FinanceWidget'
 import InvestmentWidget from './components/finance/InvestmentWidget'
 import PlanningWidget from './components/finance/PlanningWidget'
-import FloatingNav from './components/layout/FloatingNav'
+import AppHeader from './components/layout/AppHeader'
 import Hero from './components/layout/Hero'
 import Highlights from './components/layout/Highlights'
-import Section from './components/layout/Section'
+import Page from './components/layout/Page'
+import TabBar from './components/layout/TabBar'
 import TaskWidget from './components/tasks/TaskWidget'
 import Toaster from './components/ui/Toaster'
-import { useActiveSection } from './hooks/useActiveSection'
 import { useAlerts } from './hooks/useAlerts'
-import { scrollToSection } from './lib/navigation'
+import { linkTo, navigate, openArea, scrollToSection, takePendingTarget, useRoute } from './lib/navigation'
+import { supabase } from './lib/supabase'
+import { useAuthStore } from './store/useAuthStore'
 
-const SECTION_IDS = NAV_ITEMS.map((item) => item.id)
+const ITEM = Object.fromEntries(NAV_ITEMS.map((item) => [item.id, item]))
 
-/**
- * Página única com as seções empilhadas, como no site de referência.
- * A navegação flutuante leva a cada seção; o que é de hoje vem primeiro.
- */
-export default function App() {
+/** Aba "Hoje": resumo do dia, avisos mais importantes, check-in e próximos compromissos. */
+function TodayPage({ alerts }) {
+  return (
+    <div className="space-y-5 sm:space-y-6">
+      <Hero />
+      <Highlights />
+      {alerts.length > 0 && (
+        <div className="space-y-2">
+          <AlertList alerts={alerts.slice(0, 3)} onOpen={openArea} />
+          {alerts.length > 3 && (
+            <a {...linkTo('alertas')} className="btn-ghost">
+              Ver todos os {alerts.length} avisos
+            </a>
+          )}
+        </div>
+      )}
+      <div className="grid items-start gap-5 sm:gap-6 xl:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
+        <TaskWidget />
+        <UpcomingAppointments onOpen={() => navigate('agenda')} />
+      </div>
+    </div>
+  )
+}
+
+/** Conteúdo de cada aba (exceto "Hoje"). */
+const PAGES = {
+  agenda: () => <AgendaWidget />,
+  financas: () => <FinanceWidget />,
+  contas: () => (
+    <div className="grid items-start gap-5 sm:gap-6 xl:grid-cols-2">
+      <BillWidget key="payable" kind="payable" />
+      <BillWidget key="receivable" kind="receivable" />
+    </div>
+  ),
+  guardado: () => (
+    <>
+      <InvestmentWidget />
+      <BenefitsWidget />
+    </>
+  ),
+  planejamento: () => <PlanningWidget />,
+  alertas: ({ alerts }) => <AlertsWidget alerts={alerts} onOpen={openArea} />,
+  conta: () => <AccountWidget />,
+}
+
+/** O site depois de entrar: barra do topo, a aba aberta e a barra de abas do celular. */
+function Dashboard() {
   const alerts = useAlerts()
-  const [active, setActive] = useActiveSection(SECTION_IDS)
+  const page = useRoute()
+  const firstRender = useRef(true)
+
+  // Ao trocar de aba: título da guia, volta ao topo e foco no título (ou na parte pedida).
+  useEffect(() => {
+    document.title = page === 'hoje' ? 'Vida Financeira' : `${ITEM[page].label} · Vida Financeira`
+    if (firstRender.current) {
+      firstRender.current = false
+      return
+    }
+    const target = takePendingTarget()
+    if (target && target !== 'page-title') {
+      scrollToSection(target)
+      return
+    }
+    window.scrollTo(0, 0)
+    if (target) document.getElementById('page-title')?.focus({ preventScroll: true })
+  }, [page])
+
+  const Content = PAGES[page]
 
   return (
     <>
@@ -36,69 +101,46 @@ export default function App() {
         Pular para o conteúdo
       </a>
 
-      <FloatingNav active={active} onNavigate={setActive} alertCount={alerts.length} />
+      <AppHeader page={page} alertCount={alerts.length} />
 
-      <main id="conteudo" className="px-4 pb-32 pt-4 sm:px-6 sm:pt-6 md:pb-20 md:pr-[7.5rem] xl:px-[7.5rem]">
-        <div className="mx-auto max-w-5xl space-y-20">
-          <section id="hoje" aria-labelledby="hoje-title" tabIndex={-1} className="scroll-mt-6 space-y-6 outline-none">
-            <Hero alertCount={alerts.length} />
-            {/* Título só para leitores de tela: mantém a ordem h1 > h2 > h3. */}
-            <h2 id="hoje-title" className="sr-only">
-              Hoje
-            </h2>
-            <Highlights />
-            {alerts.length > 0 && (
-              <div className="space-y-2">
-                <AlertList alerts={alerts.slice(0, 3)} onOpen={scrollToSection} />
-                {alerts.length > 3 && (
-                  <a href="#alertas" className="btn-ghost">
-                    Ver todos os {alerts.length} avisos
-                  </a>
-                )}
-              </div>
-            )}
-            <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
-              <TaskWidget />
-              <UpcomingAppointments onOpen={() => scrollToSection('agenda')} />
-            </div>
-          </section>
-
-          <Section id="agenda" title="Agenda" description="Registre seus compromissos. Você recebe avisos antes de cada um.">
-            <AgendaWidget />
-          </Section>
-
-          <Section id="financas" title="Finanças" description="Receitas, despesas e o que ainda está previsto para o mês.">
-            <FinanceWidget />
-          </Section>
-
-          <Section id="contas" title="Contas" description="O que você precisa pagar e o que tem para receber.">
-            <div className="grid items-start gap-6 xl:grid-cols-2">
-              <BillWidget key="payable" kind="payable" />
-              <BillWidget key="receivable" kind="receivable" />
-            </div>
-          </Section>
-
-          <Section id="guardado" title="Guardado e investimentos" description="Quanto você guardou, quanto rendeu e o saldo dos seus benefícios.">
-            <InvestmentWidget />
-            <BenefitsWidget />
-          </Section>
-
-          <Section id="planejamento" title="Planejamento" description="Escolha quanto das suas entradas vai para cada objetivo.">
-            <PlanningWidget />
-          </Section>
-
-          <Section id="alertas" title="Alertas" description="Veja seus avisos e escolha o que quer receber e quando.">
-            <AlertsWidget alerts={alerts} onOpen={scrollToSection} />
-          </Section>
-
-          <Section id="conta" title="Sua conta" description="Seu nome e o acesso aos seus dados em qualquer aparelho.">
-            <AccountWidget />
-          </Section>
-
-          <footer className="pb-4 text-center text-sm text-muted">Vida Financeira · seus dados ficam com você</footer>
+      <main id="conteudo" tabIndex={-1} className="px-4 pb-32 pt-5 outline-none sm:px-6 sm:pt-6 lg:pb-16 lg:pt-8">
+        {/* `key` recria a aba ao trocar, o que faz o conteúdo entrar com animação. */}
+        <div key={page} className="mx-auto max-w-6xl">
+          {page === 'hoje' ? (
+            <TodayPage alerts={alerts} />
+          ) : (
+            <Page title={ITEM[page].label} description={ITEM[page].description}>
+              <Content alerts={alerts} />
+            </Page>
+          )}
+          <footer className="pt-12 text-center text-sm text-muted">Vida Financeira · seus dados ficam com você</footer>
         </div>
       </main>
 
+      <TabBar page={page} alertCount={alerts.length} />
+    </>
+  )
+}
+
+/**
+ * Com a conta online ativada, é preciso entrar (ou criar uma conta) antes de ver o site.
+ * Sem ela (variáveis do Supabase ausentes), o site funciona direto, só neste navegador.
+ */
+export default function App() {
+  const ready = useAuthStore((s) => s.ready)
+  const user = useAuthStore((s) => s.user)
+  const recovery = useAuthStore((s) => s.recovery)
+
+  let screen
+  if (!supabase) screen = <Dashboard />
+  else if (!ready) screen = <LoadingScreen />
+  // A chave recria a tela se o link de recuperação chegar com ela já aberta.
+  else if (!user || recovery) screen = <AuthScreen key={recovery ? 'recovery' : 'auth'} recovery={Boolean(user && recovery)} />
+  else screen = <Dashboard />
+
+  return (
+    <>
+      {screen}
       <Toaster />
     </>
   )

@@ -129,12 +129,12 @@ export default function AlertsWidget({ alerts, onOpen }) {
     <div className="grid items-start gap-6 xl:grid-cols-2">
       <section className="card space-y-4" aria-labelledby="active-alerts-title">
         <header className="flex flex-wrap items-center justify-between gap-2">
-          <h3 id="active-alerts-title" className="card-title">
+          <h2 id="active-alerts-title" className="card-title">
             <span className="icon-badge">
               <Bell size={20} aria-hidden="true" />
             </span>
             Avisos ativos
-          </h3>
+          </h2>
           {hasDismissed && (
             <button className="btn-ghost" onClick={restoreAll}>
               Restaurar dispensados
@@ -145,9 +145,9 @@ export default function AlertsWidget({ alerts, onOpen }) {
       </section>
 
       <section className="card space-y-4" aria-labelledby="alert-settings-title">
-        <h3 id="alert-settings-title" className="card-title">
+        <h2 id="alert-settings-title" className="card-title">
           O que avisar e quando
-        </h3>
+        </h2>
 
         <div className="stat space-y-2">
           <div className="flex flex-wrap items-center justify-between gap-2">

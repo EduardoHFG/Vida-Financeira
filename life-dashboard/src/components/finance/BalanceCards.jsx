@@ -18,12 +18,12 @@ export default function BalanceCards({ summary, toReceive = 0, toPay = 0 }) {
 
   return (
     <section className="card space-y-6" aria-labelledby="balance-title">
-      <h3 id="balance-title" className="card-title">
+      <h2 id="balance-title" className="card-title">
         <span className="icon-badge">
           <Wallet size={20} aria-hidden="true" />
         </span>
         Resumo
-      </h3>
+      </h2>
 
       <div>
         <p className="stat-label text-base">Saldo atual</p>

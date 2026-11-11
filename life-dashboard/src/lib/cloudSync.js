@@ -27,7 +27,7 @@ const DOCS = [
   { key: 'agenda', store: useAgendaStore, fields: ['appointments'], sanitize: sanitizeAgenda },
   { key: 'benefits', store: useBenefitStore, fields: ['benefits', 'entries'], sanitize: sanitizeBenefits },
   { key: 'plan', store: usePlanStore, fields: ['buckets'], settings: true, sanitize: sanitizePlan },
-  { key: 'profile', store: useProfileStore, fields: ['name'], settings: true, sanitize: sanitizeProfile },
+  { key: 'profile', store: useProfileStore, fields: ['name', 'photo'], settings: true, sanitize: sanitizeProfile },
   { key: 'alerts', store: useAlertStore, fields: ['checkin', 'agenda', 'payables', 'receivables', 'dismissed'], settings: true, sanitize: sanitizeAlerts },
 ]
 
@@ -171,7 +171,12 @@ export function initAuth() {
     setTimeout(() => {
       const user = session?.user ?? null
       useAuthStore.setState((state) => ({ user, ready: true, recovery: state.recovery || event === 'PASSWORD_RECOVERY' }))
-      if (user && user.id !== userId) startSync(user)
+      if (user && user.id !== userId) {
+        // Nome informado no cadastro (útil quando a conta é confirmada em outro aparelho).
+        const metaName = user.user_metadata?.name
+        if (typeof metaName === 'string' && !useProfileStore.getState().name) useProfileStore.getState().setName(metaName.trim())
+        startSync(user)
+      }
       if (!user && userId) stopSync()
     }, 0)
   })
@@ -185,5 +190,5 @@ export async function signOutAndClear() {
   Object.keys(localStorage)
     .filter((key) => key.startsWith('life-dashboard:') && key !== THEME_KEY)
     .forEach((key) => localStorage.removeItem(key))
-  location.reload()
+  location.replace('/') // volta para a tela de entrar, no início do site
 }

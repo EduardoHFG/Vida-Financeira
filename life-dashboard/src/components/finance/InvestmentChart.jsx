@@ -47,12 +47,12 @@ export default function InvestmentChart({ investments, onCreate }) {
 
   return (
     <section className="card space-y-5" aria-labelledby="invest-chart-title">
-      <h3 id="invest-chart-title" className="card-title">
+      <h2 id="invest-chart-title" className="card-title">
         <span className="icon-badge">
           <TrendingUp size={20} aria-hidden="true" />
         </span>
         Rendimento por investimento
-      </h3>
+      </h2>
 
       <div className="panel relative">
         <div className="h-[280px] sm:h-[360px]" role="img" aria-label="Gráfico do rendimento em porcentagem de cada investimento">

@@ -49,8 +49,9 @@ Os avisos serão verificados a cada 10 minutos.
 
 ## 4. Usar
 
-1. No site, abra **Conta** e crie sua conta.
-   Os dados que já estão neste navegador são enviados para ela.
+1. Ao abrir o site, a primeira tela pede para **entrar ou criar conta** (nome, e-mail, senha e foto opcional).
+   O Supabase manda um e-mail de confirmação; depois de tocar no link, é só entrar.
+   Os dados que já estão neste navegador são enviados para a conta.
 2. Em **Alertas**, clique em **Ativar** e permita as notificações. Repita em cada aparelho.
 
 No iPhone, primeiro use **Compartilhar → Adicionar à Tela de Início** e abra o site por esse ícone.

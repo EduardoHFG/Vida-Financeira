@@ -70,12 +70,12 @@ export function UpcomingAppointments({ onOpen }) {
   return (
     <section className="card space-y-4" aria-labelledby="upcoming-title">
       <header className="flex items-center justify-between gap-3">
-        <h3 id="upcoming-title" className="card-title">
+        <h2 id="upcoming-title" className="card-title">
           <span className="icon-badge">
             <CalendarDays size={20} aria-hidden="true" />
           </span>
           Próximos compromissos
-        </h3>
+        </h2>
       </header>
       {next.length === 0 ? (
         <p className="empty">Nenhum compromisso marcado.</p>
@@ -176,9 +176,9 @@ export default function AgendaWidget() {
 
       <section className="card space-y-4" aria-labelledby="day-title">
         <header className="flex items-center justify-between gap-2">
-          <h3 id="day-title" className="card-title">
+          <h2 id="day-title" className="card-title">
             {dayTitle}
-          </h3>
+          </h2>
           <button className="btn-primary" onClick={() => setModal({})}>
             <Plus size={18} aria-hidden="true" />
             Novo

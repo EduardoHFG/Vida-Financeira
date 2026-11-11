@@ -25,18 +25,20 @@ export const PERIODS = [
 ]
 
 /**
- * Seções da página (empilhadas) e itens da navegação flutuante.
- * `desktopOnly`: no celular, esses itens ficam no topo (sino e avatar) para a barra caber na tela.
+ * Abas do site. Cada uma tem o próprio endereço (/agenda, /financas…).
+ * - short: nome curto, usado nos botões das abas;
+ * - main:  aparece nas abas do topo (computador). Alertas e conta ficam no sino e no avatar;
+ * - tab:   aparece na barra de baixo do celular. As outras ficam no menu "Mais".
  */
 export const NAV_ITEMS = [
-  { id: 'hoje', label: 'Hoje' },
-  { id: 'agenda', label: 'Agenda' },
-  { id: 'financas', label: 'Finanças' },
-  { id: 'contas', label: 'Contas a pagar e a receber' },
-  { id: 'guardado', label: 'Guardado e investimentos' },
-  { id: 'planejamento', label: 'Planejamento' },
-  { id: 'alertas', label: 'Alertas', desktopOnly: true },
-  { id: 'conta', label: 'Sua conta', desktopOnly: true },
+  { id: 'hoje', label: 'Hoje', short: 'Hoje', main: true, tab: true },
+  { id: 'agenda', label: 'Agenda', short: 'Agenda', main: true, tab: true, description: 'Registre seus compromissos. Você recebe avisos antes de cada um.' },
+  { id: 'financas', label: 'Finanças', short: 'Finanças', main: true, tab: true, description: 'Receitas, despesas e o que ainda está previsto para o mês.' },
+  { id: 'contas', label: 'Contas a pagar e a receber', short: 'Contas', main: true, tab: true, description: 'O que você precisa pagar e o que tem para receber.' },
+  { id: 'guardado', label: 'Guardado e investimentos', short: 'Guardado', main: true, description: 'Quanto você guardou, quanto rendeu e o saldo dos seus benefícios.' },
+  { id: 'planejamento', label: 'Planejamento', short: 'Planejamento', main: true, description: 'Escolha quanto das suas entradas vai para cada objetivo.' },
+  { id: 'alertas', label: 'Alertas', short: 'Alertas', description: 'Veja seus avisos e escolha o que quer receber e quando.' },
+  { id: 'conta', label: 'Sua conta', short: 'Conta', description: 'Sua foto, seu nome e o acesso aos seus dados.' },
 ]
 
 /** Preferências iniciais de alerta (usadas no site e no envio pelo servidor). */

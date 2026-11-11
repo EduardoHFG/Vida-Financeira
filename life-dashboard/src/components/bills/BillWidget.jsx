@@ -117,12 +117,12 @@ export default function BillWidget({ kind }) {
   return (
     <section className="card space-y-5" aria-labelledby={`${kind}-title`}>
       <header className="flex flex-wrap items-center justify-between gap-3">
-        <h3 id={`${kind}-title`} className="card-title">
+        <h2 id={`${kind}-title`} className="card-title">
           <span className="icon-badge">
             <Icon size={20} aria-hidden="true" />
           </span>
           {config.title}
-        </h3>
+        </h2>
         <button onClick={() => setModal({})} className="btn-primary">
           <Plus size={18} aria-hidden="true" />
           {config.newLabel}

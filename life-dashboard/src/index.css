@@ -19,7 +19,7 @@
     --focus: 17 17 17;
 
     --glass: rgb(255 255 255 / 0.45);
-    --glass-nav: rgb(255 255 255 / 0.6);
+    --glass-nav: rgb(255 255 255 / 0.72);
     --glass-solid: rgb(244 243 240);
     --glow: rgb(255 255 255 / 0.7);
     --tile: rgb(255 255 255 / 0.35);
@@ -55,7 +55,7 @@
     --focus: 255 208 32;
 
     --glass: rgb(0 0 0 / 0.4);
-    --glass-nav: rgb(0 0 0 / 0.5);
+    --glass-nav: rgb(0 0 0 / 0.68);
     --glass-solid: rgb(18 18 20);
     --glow: rgb(255 255 255 / 0.2);
     --tile: rgb(0 0 0 / 0.1);
@@ -169,7 +169,7 @@
   }
 
   .card {
-    @apply glass rounded-[32px] p-5 sm:rounded-[40px] sm:p-8;
+    @apply glass rounded-[28px] p-4 sm:rounded-[36px] sm:p-6 lg:rounded-[40px] lg:p-8;
   }
 
   .nav-pill {
@@ -188,7 +188,7 @@
 
   /* ---- Títulos ---- */
   .section-title {
-    @apply text-[32px] font-semibold leading-none sm:text-[40px];
+    @apply text-[30px] font-semibold leading-none sm:text-[40px];
   }
   .card-title {
     @apply flex items-center gap-3 text-lg font-medium;
@@ -324,26 +324,10 @@
     background-size: 100% 1.5px;
   }
 
-  /* ---- Entrada e revelação ---- */
+  /* ---- Entrada ---- */
   .enter {
     animation: fade-up 0.5s cubic-bezier(0.2, 0.7, 0.2, 1) both;
     animation-delay: calc(var(--i, 0) * 70ms);
-  }
-  [data-reveal] {
-    opacity: 0;
-    transform: translateY(16px);
-    transition: opacity 0.5s cubic-bezier(0.2, 0.7, 0.2, 1), transform 0.5s cubic-bezier(0.2, 0.7, 0.2, 1);
-  }
-  [data-reveal='shown'] {
-    opacity: 1;
-    transform: none;
-  }
-
-  /* Dica (tooltip) da navegação. */
-  .nav-tip {
-    @apply pointer-events-none absolute whitespace-nowrap rounded-full px-3 py-1.5 text-sm font-medium text-ink opacity-0 transition duration-200 group-hover:opacity-100 group-focus-visible:opacity-100;
-    background: var(--panel-solid);
-    box-shadow: var(--shade);
   }
 }
 
@@ -382,9 +366,5 @@
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
-  }
-  [data-reveal] {
-    opacity: 1;
-    transform: none;
   }
 }
