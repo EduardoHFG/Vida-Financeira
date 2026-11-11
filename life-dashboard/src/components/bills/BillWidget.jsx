@@ -152,7 +152,7 @@ export default function BillWidget({ kind }) {
         </div>
       </div>
 
-      <div className="segmented" role="group" aria-label="Filtrar">
+      <div className="segmented grid grid-cols-2 rounded-3xl sm:inline-flex sm:rounded-full" role="group" aria-label="Filtrar">
         {filters.map((f) => (
           <button key={f.value} aria-pressed={filter === f.value} onClick={() => setFilter(f.value)}>
             {f.label}

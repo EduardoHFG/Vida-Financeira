@@ -42,7 +42,7 @@ function TodayPage({ alerts }) {
           )}
         </div>
       )}
-      <div className="grid items-start gap-5 sm:gap-6 xl:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
+      <div className="grid grid-cols-1 items-start gap-5 sm:gap-6 xl:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
         <TaskWidget />
         <UpcomingAppointments onOpen={() => navigate('agenda')} />
       </div>
@@ -55,7 +55,7 @@ const PAGES = {
   agenda: () => <AgendaWidget />,
   financas: () => <FinanceWidget />,
   contas: () => (
-    <div className="grid items-start gap-5 sm:gap-6 xl:grid-cols-2">
+    <div className="grid grid-cols-1 items-start gap-5 sm:gap-6 xl:grid-cols-2">
       <BillWidget key="payable" kind="payable" />
       <BillWidget key="receivable" kind="receivable" />
     </div>

@@ -203,13 +203,13 @@
     box-shadow: inset 0 0 16px rgb(var(--ink) / 0.1);
   }
   .stat {
-    @apply tile rounded-3xl p-4 transition-transform duration-300 ease-soft sm:p-5;
+    @apply tile rounded-3xl p-3.5 transition-transform duration-300 ease-soft sm:p-5;
   }
   .stat-label {
     @apply text-sm font-medium text-muted;
   }
   .stat-value {
-    @apply tabular mt-1 text-2xl font-semibold;
+    @apply tabular mt-1 text-lg font-semibold sm:text-2xl;
   }
   .big-number {
     @apply tabular font-bold leading-none;
