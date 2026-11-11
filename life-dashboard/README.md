@@ -31,6 +31,8 @@ src/
 └── components/
     ├── auth/                # AuthScreen: entrar, criar conta, recuperar senha
     ├── layout/              # AppHeader (abas no computador), TabBar (abas no celular), Hero, Page
+    ├── cards/               # CardsWidget: faturas, parcelas e limite do cartão
+    ├── planning/            # GoalsWidget (metas) e BudgetWidget (limites por categoria)
     ├── tasks/               # TaskWidget, TaskForm, TaskItem
     └── finance/             # FinanceWidget, FinanceChart, BalanceCards,
                              # TransactionForm, TransactionList

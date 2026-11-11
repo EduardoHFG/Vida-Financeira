@@ -1,4 +1,6 @@
-import { daysBetween, formatDateBR, toISODate } from './dates.js'
+import { budgetStatus, spendingByCategory } from './budgets.js'
+import { pendingInvoices } from './cards.js'
+import { daysBetween, formatDateBR, formatMonthLabel, toISODate } from './dates.js'
 import { formatCurrency } from './finance.js'
 import { isTaskDone, tasksForDay } from './habits.js'
 
@@ -15,7 +17,15 @@ function reachedOffset(offsets, daysLeft, time, nowHM) {
   return reached.length ? Math.min(...reached) : null
 }
 
-function billAlerts(items, rule, type, label, section, todayISO, nowHM) {
+/** Textos de cada tipo de conta. */
+const BILL_TEXT = {
+  payable: { label: 'Conta a pagar', overdue: 'Conta a pagar atrasada', icon: '📤' },
+  receivable: { label: 'Valor a receber', overdue: 'Valor a receber atrasado', icon: '📥' },
+  card: { label: 'Fatura do cartão', overdue: 'Fatura atrasada', icon: '💳' },
+}
+
+function billAlerts(items, rule, type, section, todayISO, nowHM) {
+  const text = BILL_TEXT[type]
   if (!rule.enabled) return []
   const alerts = []
   for (const item of items) {
@@ -31,7 +41,7 @@ function billAlerts(items, rule, type, label, section, todayISO, nowHM) {
         section,
         severity: 'danger',
         icon: '⚠️',
-        title: `${type === 'payable' ? 'Conta a pagar atrasada' : 'Valor a receber atrasado'}: ${item.from}`,
+        title: `${text.overdue}: ${item.from}`,
         body: `${money} · venceu em ${formatDateBR(item.dueDate)}`,
       })
       continue
@@ -44,16 +54,35 @@ function billAlerts(items, rule, type, label, section, todayISO, nowHM) {
       type,
       section,
       severity: daysLeft <= 1 ? 'warning' : 'info',
-      icon: type === 'payable' ? '📤' : '📥',
-      title: `${label}: ${item.from}`,
+      icon: text.icon,
+      title: `${text.label}: ${item.from}`,
       body: `${money} · vence ${whenText(daysLeft)} (${formatDateBR(item.dueDate)})`,
     })
   }
   return alerts
 }
 
+/** Limites por categoria: avisa quando passa do aviso escolhido (ex.: 80%) e quando estoura. */
+function budgetAlerts({ transactions, cardData, budgetLimits, rule, now }) {
+  if (!rule.enabled || budgetLimits.length === 0) return []
+  const month = toISODate(now).slice(0, 7)
+  const monthName = formatMonthLabel(now).split(' de ')[0]
+  const spending = spendingByCategory({ transactions, cardData, month })
+  return budgetStatus(budgetLimits, spending, rule.threshold)
+    .filter((b) => b.level !== 'ok')
+    .map((b) => ({
+      id: `budget:${b.category}:${month}:${b.level}`,
+      type: 'budget',
+      section: 'budgets',
+      severity: b.level === 'over' ? 'danger' : 'warning',
+      icon: '📊',
+      title: b.level === 'over' ? `Limite estourado: ${b.category}` : `Limite quase no fim: ${b.category}`,
+      body: `${formatCurrency(b.spent)} de ${formatCurrency(b.amount)} em ${monthName} (${Math.round(b.ratio * 100)}%)`,
+    }))
+}
+
 /** Monta a lista de avisos ativos. Função pura: tudo vem por parâmetro. */
-export function buildAlerts({ tasks, appointments, payables, receivables, settings, now = new Date() }) {
+export function buildAlerts({ tasks, appointments, payables, receivables, transactions = [], cardData = {}, budgetLimits = [], settings, now = new Date() }) {
   const todayISO = toISODate(now)
   const nowHM = `${pad(now.getHours())}:${pad(now.getMinutes())}`
   const alerts = []
@@ -95,8 +124,10 @@ export function buildAlerts({ tasks, appointments, payables, receivables, settin
     }
   }
 
-  alerts.push(...billAlerts(payables, settings.payables, 'payable', 'Conta a pagar', 'payables', todayISO, nowHM))
-  alerts.push(...billAlerts(receivables, settings.receivables, 'receivable', 'Valor a receber', 'receivables', todayISO, nowHM))
+  alerts.push(...billAlerts(payables, settings.payables, 'payable', 'payables', todayISO, nowHM))
+  alerts.push(...billAlerts(receivables, settings.receivables, 'receivable', 'receivables', todayISO, nowHM))
+  alerts.push(...billAlerts(pendingInvoices(cardData, todayISO), settings.cards, 'card', 'cards', todayISO, nowHM))
+  alerts.push(...budgetAlerts({ transactions, cardData, budgetLimits, rule: settings.budgets, now }))
 
   const weight = { danger: 0, warning: 1, info: 2 }
   return alerts.sort((a, b) => weight[a.severity] - weight[b.severity])

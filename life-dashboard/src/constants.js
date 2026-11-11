@@ -35,8 +35,9 @@ export const NAV_ITEMS = [
   { id: 'agenda', label: 'Agenda', short: 'Agenda', main: true, tab: true, description: 'Registre seus compromissos. Você recebe avisos antes de cada um.' },
   { id: 'financas', label: 'Finanças', short: 'Finanças', main: true, tab: true, description: 'Receitas, despesas e o que ainda está previsto para o mês.' },
   { id: 'contas', label: 'Contas a pagar e a receber', short: 'Contas', main: true, tab: true, description: 'O que você precisa pagar e o que tem para receber.' },
+  { id: 'cartoes', label: 'Cartões de crédito', short: 'Cartões', main: true, description: 'Faturas, parcelas e o limite de cada cartão.' },
   { id: 'guardado', label: 'Guardado e investimentos', short: 'Guardado', main: true, description: 'Quanto você guardou, quanto rendeu e o saldo dos seus benefícios.' },
-  { id: 'planejamento', label: 'Planejamento', short: 'Planejamento', main: true, description: 'Escolha quanto das suas entradas vai para cada objetivo.' },
+  { id: 'planejamento', label: 'Planejamento', short: 'Planejamento', main: true, description: 'Suas metas, os limites de gasto por categoria e a divisão das entradas.' },
   { id: 'alertas', label: 'Alertas', short: 'Alertas', description: 'Veja seus avisos e escolha o que quer receber e quando.' },
   { id: 'conta', label: 'Sua conta', short: 'Conta', description: 'Sua foto, seu nome e o acesso aos seus dados.' },
 ]
@@ -47,6 +48,8 @@ export const DEFAULT_ALERT_SETTINGS = {
   agenda: { enabled: true, time: '08:00', offsets: [7, 1, 0] },
   payables: { enabled: true, time: '09:00', offsets: [3, 1, 0], overdue: true },
   receivables: { enabled: true, time: '09:00', offsets: [1, 0], overdue: true },
+  cards: { enabled: true, time: '09:00', offsets: [3, 1, 0], overdue: true },
+  budgets: { enabled: true, threshold: 80 },
 }
 
 /** Dias da semana (o número bate com Date.getDay(): 0 = domingo). */

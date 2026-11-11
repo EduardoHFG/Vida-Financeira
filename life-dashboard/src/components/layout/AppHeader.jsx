@@ -1,4 +1,4 @@
-import { ArrowLeftRight, Bell, CalendarDays, House, PiggyBank, Target, UserRound, Wallet } from 'lucide-react'
+import { ArrowLeftRight, Bell, CalendarDays, CreditCard, House, PiggyBank, Target, UserRound, Wallet } from 'lucide-react'
 import { NAV_ITEMS } from '../../constants'
 import { linkTo } from '../../lib/navigation'
 import { useProfileStore } from '../../store/useProfileStore'
@@ -12,6 +12,7 @@ export const NAV_ICONS = {
   agenda: CalendarDays,
   financas: Wallet,
   contas: ArrowLeftRight,
+  cartoes: CreditCard,
   guardado: PiggyBank,
   planejamento: Target,
   alertas: Bell,
@@ -40,7 +41,7 @@ export default function AppHeader({ page, alertCount }) {
     <header className="sticky top-0 z-30 px-3 pt-[calc(.5rem+env(safe-area-inset-top))] sm:px-6 lg:pt-4">
       <div className="nav-pill mx-auto flex h-14 max-w-6xl items-center gap-2 pl-2.5 pr-1.5 lg:h-16 lg:pl-3 lg:pr-2">
         <a {...linkTo('hoje')} className="shrink-0 rounded-full pr-2" aria-label="Vida Financeira: ir para Hoje">
-          <Brand />
+          <Brand nameClassName="lg:hidden xl:inline" />
         </a>
 
         <nav aria-label="Abas" className="mx-auto hidden lg:block">
@@ -53,7 +54,7 @@ export default function AppHeader({ page, alertCount }) {
                   <a
                     {...linkTo(item.id)}
                     aria-current={active ? 'page' : undefined}
-                    className={`flex h-11 items-center gap-2 rounded-full px-4 text-[15px] font-medium transition duration-200 ease-soft active:scale-95 ${
+                    className={`flex h-11 items-center gap-2 rounded-full px-3.5 text-[15px] font-medium transition duration-200 ease-soft active:scale-95 ${
                       active ? 'bg-ink text-canvas' : 'text-ink/75 hover:bg-ink/10 hover:text-ink'
                     }`}
                   >

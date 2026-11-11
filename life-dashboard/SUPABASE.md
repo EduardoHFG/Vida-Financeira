@@ -47,7 +47,26 @@ select cron.schedule(
 
 Os avisos serão verificados a cada 10 minutos.
 
-## 4. Usar
+## 4. Entrar com Google (opcional)
+
+O botão **Continuar com Google** aparece sozinho na tela de entrar assim que o Google estiver ligado no Supabase.
+
+1. Abra o [Google Cloud Console](https://console.cloud.google.com/) e crie um projeto (qualquer nome).
+2. Em **APIs e serviços → Tela de permissão OAuth**, escolha **Externo**, preencha o nome do app e seu e-mail e salve.
+3. Em **APIs e serviços → Credenciais → Criar credenciais → ID do cliente OAuth**:
+   - Tipo: **Aplicativo da Web**
+   - Origens JavaScript autorizadas: o endereço do site (ex.: `https://vida-financeira-plum.vercel.app`)
+   - URIs de redirecionamento autorizados: o endereço que o Supabase mostra em
+     **Authentication → Sign In / Providers → Google** (termina em `/auth/v1/callback`)
+4. Copie o **ID do cliente** e a **Chave secreta do cliente**.
+5. No Supabase, em **Authentication → Sign In / Providers → Google**, ligue a opção, cole os dois valores e salve.
+
+## 5. Excluir conta
+
+O botão **Excluir minha conta** (aba Conta) usa a função `api/delete-account.js` da Vercel,
+que precisa da variável `SUPABASE_SERVICE_ROLE_KEY` (a mesma do passo 2). Nada a fazer além disso.
+
+## 6. Usar
 
 1. Ao abrir o site, a primeira tela pede para **entrar ou criar conta** (nome, e-mail, senha e foto opcional).
    O Supabase manda um e-mail de confirmação; depois de tocar no link, é só entrar.

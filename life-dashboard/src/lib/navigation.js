@@ -82,6 +82,8 @@ const AREA = {
   agenda: ['agenda'],
   payables: ['contas', 'payable-title'],
   receivables: ['contas', 'receivable-title'],
+  cards: ['cartoes'],
+  budgets: ['planejamento', 'budgets-title'],
 }
 
 /** Abre a aba de um aviso. */

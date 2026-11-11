@@ -56,6 +56,9 @@ async function processUser(db, userId, subscriptions, rows, now) {
     appointments: docs.agenda?.appointments ?? [],
     payables: docs.payables?.items ?? [],
     receivables: docs.receivables?.items ?? [],
+    transactions: docs.finance?.transactions ?? [],
+    cardData: docs.cards ?? {},
+    budgetLimits: docs.budgets?.limits ?? [],
     settings,
     now: nowInTimezone(now, subscriptions[0].timezone),
   }).filter((a) => !settings.dismissed[a.id])

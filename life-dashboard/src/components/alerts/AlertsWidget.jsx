@@ -1,4 +1,4 @@
-import { Bell, CalendarDays, Inbox, ListChecks, Send, TriangleAlert, X } from 'lucide-react'
+import { Bell, CalendarDays, CreditCard, Gauge, Inbox, ListChecks, Send, TriangleAlert, X } from 'lucide-react'
 import { useState } from 'react'
 import { ALERT_OFFSETS } from '../../constants'
 import { pushAvailable, subscribePush, unsubscribePush } from '../../lib/push'
@@ -13,7 +13,7 @@ const SEVERITY = {
 }
 
 /** Ícone por tipo de aviso (os avisos vêm de utils/alerts.js). */
-const TYPE_ICONS = { checkin: ListChecks, agenda: CalendarDays, payable: Send, receivable: Inbox }
+const TYPE_ICONS = { checkin: ListChecks, agenda: CalendarDays, payable: Send, receivable: Inbox, card: CreditCard, budget: Gauge }
 
 /** Lista de avisos (também usada na área "Hoje"). */
 export function AlertList({ alerts, onOpen }) {
@@ -84,6 +84,35 @@ function RuleCard({ ruleKey, title, description, hint, children, offsets = true 
             {children?.(rule, (patch) => updateRule(ruleKey, patch))}
           </div>
         </>
+      )}
+    </article>
+  )
+}
+
+/** Limites por categoria: a partir de quantos % do limite avisar. */
+function BudgetRule() {
+  const rule = useAlertStore((s) => s.budgets)
+  const updateRule = useAlertStore((s) => s.updateRule)
+  return (
+    <article className="stat space-y-4">
+      <label className="flex cursor-pointer items-start justify-between gap-3">
+        <span>
+          <span className="block text-base font-semibold">Limites de gastos</span>
+          <span className="block text-sm text-muted">Quando uma categoria chega perto do limite do mês e quando passa dele.</span>
+        </span>
+        <input type="checkbox" className="mt-1 h-5 w-5 shrink-0 accent-highlight" checked={rule.enabled} onChange={(e) => updateRule('budgets', { enabled: e.target.checked })} aria-label="Ativar: Limites de gastos" />
+      </label>
+      {rule.enabled && (
+        <div>
+          <span className="label">Avisar quando chegar a</span>
+          <div className="flex flex-wrap gap-1.5" role="group" aria-label="Avisar quando chegar a">
+            {[70, 80, 90].map((value) => (
+              <button key={value} type="button" className="chip" aria-pressed={rule.threshold === value} onClick={() => updateRule('budgets', { threshold: value })}>
+                {value}% do limite
+              </button>
+            ))}
+          </div>
+        </div>
       )}
     </article>
   )
@@ -186,6 +215,10 @@ export default function AlertsWidget({ alerts, onOpen }) {
         <RuleCard ruleKey="receivables" title="Valores a receber" description="Datas previstas de recebimento." hint="Horário do aviso">
           {(rule, update) => <Check checked={rule.overdue} onChange={(overdue) => update({ overdue })} label="Avisar valores atrasados" />}
         </RuleCard>
+        <RuleCard ruleKey="cards" title="Faturas do cartão" description="Vencimento das faturas com valor em aberto." hint="Horário do aviso">
+          {(rule, update) => <Check checked={rule.overdue} onChange={(overdue) => update({ overdue })} label="Avisar faturas atrasadas" />}
+        </RuleCard>
+        <BudgetRule />
       </section>
     </div>
   )

@@ -70,6 +70,18 @@ const validBenefit = (b) =>
 const validEntry = (e) =>
   isStr(e.id) && isStr(e.benefitId) && ['spend', 'credit'].includes(e.type) && isNum(e.amount) && e.amount > 0 && isValidISODate(e.date)
 
+const validCard = (c) => isStr(c.id) && isStr(c.name) && isNum(c.limit) && c.limit >= 0 && isInt(c.closingDay, 1, 31) && isInt(c.dueDay, 1, 31)
+
+const validPurchase = (p) =>
+  isStr(p.id) && isStr(p.cardId) && optStr(p.description) && isNum(p.amount) && p.amount > 0 && isStr(p.category) && isValidISODate(p.date) && isInt(p.installments, 1, 48)
+
+const validPayment = (p) =>
+  isStr(p.id) && isStr(p.cardId) && isStr(p.month) && /^\d{4}-\d{2}$/.test(p.month) && isNum(p.amount) && p.amount > 0 && isValidISODate(p.date) && optStr(p.transactionId)
+
+const validLimit = (l) => isStr(l.id) && isStr(l.category) && isNum(l.amount) && l.amount > 0
+
+const validGoal = (g) => isStr(g.id) && isStr(g.name) && isNum(g.target) && g.target > 0 && isNum(g.saved) && g.saved >= 0 && isValidISODate(g.deadline)
+
 const validBucket = (b) => isStr(b.id) && isStr(b.name) && isNum(b.percent) && b.percent >= 0 && b.percent <= 100 && Number.isInteger(b.color) && isStr(b.category)
 
 // ---- Uma função por store (recebe os dados salvos, devolve só o que é válido) ----
@@ -81,6 +93,9 @@ export const sanitizeBills = (saved) => pickList(saved, 'items', validBill)
 export const sanitizeAgenda = (saved) => pickList(saved, 'appointments', validAppointment)
 export const sanitizeBenefits = (saved) => ({ ...pickList(saved, 'benefits', validBenefit), ...pickList(saved, 'entries', validEntry) })
 export const sanitizePlan = (saved) => pickList(saved, 'buckets', validBucket)
+export const sanitizeCards = (saved) => ({ ...pickList(saved, 'cards', validCard), ...pickList(saved, 'purchases', validPurchase), ...pickList(saved, 'payments', validPayment) })
+export const sanitizeBudgets = (saved) => pickList(saved, 'limits', validLimit)
+export const sanitizeGoals = (saved) => pickList(saved, 'goals', validGoal)
 export const sanitizeTheme = (saved) => (['dark', 'light'].includes(saved.theme) ? { theme: saved.theme } : {})
 /** Foto de perfil: vazia ou uma imagem JPEG/PNG/WebP em base64 de até ~300 KB (nunca outro tipo de endereço). */
 export const MAX_PHOTO_LENGTH = 300_000
@@ -109,6 +124,7 @@ export function sanitizeAlerts(saved) {
     if (Array.isArray(rule.offsets)) clean.offsets = rule.offsets.filter((o) => isInt(o, 0, 365))
     if (typeof rule.overdue === 'boolean') clean.overdue = rule.overdue
     if (typeof rule.onlyHigh === 'boolean') clean.onlyHigh = rule.onlyHigh
+    if (isInt(rule.threshold, 50, 100)) clean.threshold = rule.threshold
     out[key] = { ...DEFAULT_ALERT_SETTINGS[key], ...clean }
   }
   if (isObj(saved.dismissed)) out.dismissed = timestamps(saved.dismissed)

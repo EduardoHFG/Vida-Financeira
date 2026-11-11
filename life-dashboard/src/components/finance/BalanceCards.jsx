@@ -30,7 +30,7 @@ export default function BalanceCards({ summary, toReceive = 0, toPay = 0 }) {
         <AnimatedNumber value={summary.balance} format={signed} className={`big-number mt-2 block ${summary.balance < 0 ? 'text-loss' : ''}`} />
         {(toReceive > 0 || toPay > 0) && (
           <p className="mt-3 text-base text-ink/75">
-            Previsto com contas a receber e a pagar: <strong className={`tabular ${projected < 0 ? 'text-loss' : 'text-ink'}`}>{signed(projected)}</strong>
+            Previsto com contas e faturas do cartão: <strong className={`tabular ${projected < 0 ? 'text-loss' : 'text-ink'}`}>{signed(projected)}</strong>
           </p>
         )}
       </div>

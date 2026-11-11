@@ -2,14 +2,17 @@ import { useAgendaStore } from '../store/useAgendaStore'
 import { useAlertStore } from '../store/useAlertStore'
 import { useAuthStore } from '../store/useAuthStore'
 import { useBenefitStore } from '../store/useBenefitStore'
+import { useBudgetStore } from '../store/useBudgetStore'
+import { useCardStore } from '../store/useCardStore'
 import { useFinanceStore } from '../store/useFinanceStore'
+import { useGoalStore } from '../store/useGoalStore'
 import { useInvestmentStore } from '../store/useInvestmentStore'
 import { usePayableStore } from '../store/usePayableStore'
 import { usePlanStore } from '../store/usePlanStore'
 import { useReceivableStore } from '../store/useReceivableStore'
 import { useProfileStore } from '../store/useProfileStore'
 import { useTaskStore } from '../store/useTaskStore'
-import { sanitizeAgenda, sanitizeAlerts, sanitizeBenefits, sanitizeBills, sanitizeFinance, sanitizeInvestments, sanitizePlan, sanitizeProfile, sanitizeTasks } from '../utils/sanitize'
+import { sanitizeAgenda, sanitizeAlerts, sanitizeBenefits, sanitizeBills, sanitizeBudgets, sanitizeCards, sanitizeFinance, sanitizeGoals, sanitizeInvestments, sanitizePlan, sanitizeProfile, sanitizeTasks } from '../utils/sanitize'
 import { subscribePush, unsubscribePush } from './push'
 import { supabase } from './supabase'
 
@@ -17,8 +20,9 @@ import { supabase } from './supabase'
  * Sincronização com a nuvem.
  * Cada store vira uma linha em `user_state` (um JSON por usuário e chave).
  * Vale a alteração mais recente de cada store.
+ * A mesma lista é usada para baixar e restaurar os dados (lib/backup.js).
  */
-const DOCS = [
+export const DOCS = [
   { key: 'tasks', store: useTaskStore, fields: ['tasks'], sanitize: sanitizeTasks },
   { key: 'finance', store: useFinanceStore, fields: ['transactions'], sanitize: sanitizeFinance },
   { key: 'investments', store: useInvestmentStore, fields: ['investments'], sanitize: sanitizeInvestments },
@@ -26,9 +30,12 @@ const DOCS = [
   { key: 'payables', store: usePayableStore, fields: ['items'], sanitize: sanitizeBills },
   { key: 'agenda', store: useAgendaStore, fields: ['appointments'], sanitize: sanitizeAgenda },
   { key: 'benefits', store: useBenefitStore, fields: ['benefits', 'entries'], sanitize: sanitizeBenefits },
+  { key: 'cards', store: useCardStore, fields: ['cards', 'purchases', 'payments'], sanitize: sanitizeCards },
+  { key: 'goals', store: useGoalStore, fields: ['goals'], sanitize: sanitizeGoals },
+  { key: 'budgets', store: useBudgetStore, fields: ['limits'], settings: true, sanitize: sanitizeBudgets },
   { key: 'plan', store: usePlanStore, fields: ['buckets'], settings: true, sanitize: sanitizePlan },
   { key: 'profile', store: useProfileStore, fields: ['name', 'photo'], settings: true, sanitize: sanitizeProfile },
-  { key: 'alerts', store: useAlertStore, fields: ['checkin', 'agenda', 'payables', 'receivables', 'dismissed'], settings: true, sanitize: sanitizeAlerts },
+  { key: 'alerts', store: useAlertStore, fields: ['checkin', 'agenda', 'payables', 'receivables', 'cards', 'budgets', 'dismissed'], settings: true, sanitize: sanitizeAlerts },
 ]
 
 const SYNCED_USER_KEY = 'life-dashboard:synced-user'
@@ -170,6 +177,8 @@ export function initAuth() {
     // O Supabase pede para não chamar outras funções dele dentro deste callback.
     setTimeout(() => {
       const user = session?.user ?? null
+      // Depois de voltar do Google ou do link do e-mail, sobra um "#" no endereço.
+      if (user && location.href.endsWith('#')) history.replaceState(null, '', location.pathname + location.search)
       useAuthStore.setState((state) => ({ user, ready: true, recovery: state.recovery || event === 'PASSWORD_RECOVERY' }))
       if (user && user.id !== userId) {
         // Nome informado no cadastro (útil quando a conta é confirmada em outro aparelho).
@@ -182,13 +191,36 @@ export function initAuth() {
   })
 }
 
+/** Apaga os dados do app deste navegador (o tema fica) e volta para o início do site. */
+export function clearDeviceData() {
+  Object.keys(localStorage)
+    .filter((key) => key.startsWith('life-dashboard:') && key !== THEME_KEY)
+    .forEach((key) => localStorage.removeItem(key))
+  location.replace('/')
+}
+
 /** Salva o que falta, sai da conta e limpa os dados deste navegador. */
 export async function signOutAndClear() {
   await Promise.all(DOCS.filter((doc) => dirty.has(doc.key)).map(save))
   await unsubscribePush().catch(() => {})
   await supabase.auth.signOut()
-  Object.keys(localStorage)
-    .filter((key) => key.startsWith('life-dashboard:') && key !== THEME_KEY)
-    .forEach((key) => localStorage.removeItem(key))
-  location.replace('/') // volta para a tela de entrar, no início do site
+  clearDeviceData() // volta para a tela de entrar
+}
+
+/**
+ * Exclui a conta de vez (pelo servidor, que é quem pode apagar usuários)
+ * e depois limpa este navegador. Os dados na nuvem são apagados junto com a conta.
+ */
+export async function deleteAccountAndClear() {
+  const { data } = await supabase.auth.getSession()
+  const token = data.session?.access_token
+  if (!token) throw new Error('Sua sessão expirou. Entre de novo e tente outra vez.')
+  const response = await fetch('/api/delete-account', { method: 'POST', headers: { Authorization: `Bearer ${token}` } }).catch(() => null)
+  if (!response?.ok) {
+    throw new Error(response?.status === 503 ? 'A exclusão de contas ainda não foi ativada no servidor.' : 'Não foi possível excluir a conta agora. Verifique a internet e tente de novo.')
+  }
+  stopSync() // nada mais é enviado para a conta apagada
+  await unsubscribePush().catch(() => {})
+  await supabase.auth.signOut({ scope: 'local' }).catch(() => {})
+  clearDeviceData()
 }

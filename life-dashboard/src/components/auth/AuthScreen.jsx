@@ -1,6 +1,6 @@
 import { Eye, EyeOff, MailCheck } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
-import { supabase } from '../../lib/supabase'
+import { fetchAuthProviders, supabase } from '../../lib/supabase'
 import { useAuthStore } from '../../store/useAuthStore'
 import { useProfileStore } from '../../store/useProfileStore'
 import { toast } from '../../store/useToastStore'
@@ -143,6 +143,49 @@ function ResendButton({ email }) {
           {message}
         </p>
       )}
+    </div>
+  )
+}
+
+/** Logo do Google (as cores oficiais são exigidas no botão de entrar). */
+function GoogleLogo() {
+  return (
+    <svg viewBox="0 0 48 48" width="20" height="20" aria-hidden="true">
+      <path fill="#FFC107" d="M43.6 20.1H42V20H24v8h11.3c-1.6 4.7-6.1 8-11.3 8-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 8 3l5.7-5.7C34 6.1 29.3 4 24 4 13 4 4 13 4 24s9 20 20 20 20-9 20-20c0-1.3-.1-2.6-.4-3.9z" />
+      <path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 8 3l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z" />
+      <path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2c-2 1.5-4.5 2.4-7.2 2.4-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z" />
+      <path fill="#1976D2" d="M43.6 20.1H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.6-.4-3.9z" />
+    </svg>
+  )
+}
+
+/** Entrar (ou criar conta) com o Google: o site vai para a página do Google e volta já logado. */
+function GoogleButton() {
+  const [failure, setFailure] = useState('')
+  const [busy, setBusy] = useState(false)
+
+  const signIn = async () => {
+    setBusy(true)
+    setFailure('')
+    const { error } = await supabase.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: window.location.origin } })
+    if (error) {
+      setFailure(friendlyError(error))
+      setBusy(false)
+    }
+  }
+
+  return (
+    <div className="space-y-4">
+      <button type="button" className="btn-outline w-full" onClick={signIn} disabled={busy}>
+        <GoogleLogo />
+        {busy ? 'Abrindo o Google…' : 'Continuar com Google'}
+      </button>
+      <FormError message={failure} />
+      <div className="flex items-center gap-3 text-sm text-muted" aria-hidden="true">
+        <span className="h-px flex-1 bg-ink/15" />
+        ou com e-mail
+        <span className="h-px flex-1 bg-ink/15" />
+      </div>
     </div>
   )
 }
@@ -332,6 +375,16 @@ export default function AuthScreen({ recovery = false }) {
   const [email, setEmail] = useState('')
   const titleRef = useRef(null)
   const firstRender = useRef(true)
+  const [google, setGoogle] = useState(false)
+
+  // O botão do Google só aparece se ele estiver ligado no painel do Supabase.
+  useEffect(() => {
+    let active = true
+    fetchAuthProviders().then((providers) => active && setGoogle(Boolean(providers.google)))
+    return () => {
+      active = false
+    }
+  }, [])
 
   // Ao trocar de etapa, o foco vai para o título (leitores de tela anunciam a nova etapa).
   useEffect(() => {
@@ -377,6 +430,7 @@ export default function AuthScreen({ recovery = false }) {
             {subtitle && <p className="mt-2 text-base text-muted">{subtitle}</p>}
           </header>
 
+          {google && showTabs && <GoogleButton />}
           {mode === 'login' && <LoginForm email={email} setEmail={setEmail} onForgot={() => setMode('forgot')} />}
           {mode === 'signup' && <SignupForm email={email} setEmail={setEmail} onSent={() => setMode('sent')} />}
           {mode === 'forgot' && (

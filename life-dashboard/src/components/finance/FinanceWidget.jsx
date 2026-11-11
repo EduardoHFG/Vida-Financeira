@@ -2,10 +2,12 @@ import { Plus, ReceiptText } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { removeWithUndo } from '../../lib/undo'
 import { useFinanceStore } from '../../store/useFinanceStore'
+import { useCardStore } from '../../store/useCardStore'
 import { usePayableStore } from '../../store/usePayableStore'
 import { useReceivableStore } from '../../store/useReceivableStore'
 import { toast } from '../../store/useToastStore'
 import { sumPending } from '../../utils/bills'
+import { pendingInvoices } from '../../utils/cards'
 import { calculateSummary, expandAll } from '../../utils/finance'
 import Modal from '../ui/Modal'
 import AllTransactions from './AllTransactions'
@@ -26,6 +28,9 @@ export default function FinanceWidget() {
   const updateTransaction = useFinanceStore((s) => s.updateTransaction)
   const receivables = useReceivableStore((s) => s.items)
   const payables = usePayableStore((s) => s.items)
+  const cards = useCardStore((s) => s.cards)
+  const purchases = useCardStore((s) => s.purchases)
+  const payments = useCardStore((s) => s.payments)
 
   const [creating, setCreating] = useState(false)
   const [editing, setEditing] = useState(null)
@@ -33,7 +38,9 @@ export default function FinanceWidget() {
 
   // Saldo em tempo real: recalculado sempre que os lançamentos mudam.
   const summary = useMemo(() => calculateSummary(transactions), [transactions])
-  const bills = useMemo(() => ({ receivables, payables }), [receivables, payables])
+  // Faturas do cartão em aberto entram como contas a pagar no saldo previsto e no gráfico.
+  const invoices = useMemo(() => pendingInvoices({ cards, purchases, payments }), [cards, purchases, payments])
+  const bills = useMemo(() => ({ receivables, payables: [...payables, ...invoices] }), [receivables, payables, invoices])
 
   // Ocorrências já ocorridas (fixas e parcelas incluídas), da mais recente para a mais antiga.
   const recent = useMemo(() => expandAll(transactions).sort((a, b) => b.date.localeCompare(a.date)).slice(0, 8), [transactions])
@@ -48,11 +55,12 @@ export default function FinanceWidget() {
       const { items, setAmount } = store.getState()
       items.filter((b) => b.transactionId === editing.id).forEach((b) => setAmount(b.id, Math.abs(Number(data.amount))))
     }
+    useCardStore.getState().setPaymentAmountByTransaction(editing.id, Math.abs(Number(data.amount)))
     setEditing(null)
     toast('Alterações salvas')
   }
 
-  /** Exclui com "Desfazer". Se o lançamento veio de uma conta, a conta volta a ficar pendente. */
+  /** Exclui com "Desfazer". Se veio de uma conta, ela volta a ficar pendente; se era o pagamento de uma fatura, o pagamento sai também. */
   const handleDelete = (id) => {
     const affected = []
     for (const store of billStores) {
@@ -64,14 +72,21 @@ export default function FinanceWidget() {
           markPending(b.id)
         })
     }
-    removeWithUndo('Lançamento excluído', [{ store: useFinanceStore, field: 'transactions', match: (t) => t.id === id }], {
-      onUndo: () => affected.forEach(({ store, item }) => store.setState((s) => ({ items: s.items.map((b) => (b.id === item.id ? item : b)) }))),
-    })
+    removeWithUndo(
+      'Lançamento excluído',
+      [
+        { store: useFinanceStore, field: 'transactions', match: (t) => t.id === id },
+        { store: useCardStore, field: 'payments', match: (p) => p.transactionId === id },
+      ],
+      {
+        onUndo: () => affected.forEach(({ store, item }) => store.setState((s) => ({ items: s.items.map((b) => (b.id === item.id ? item : b)) }))),
+      },
+    )
   }
 
   return (
     <>
-      <BalanceCards summary={summary} toReceive={sumPending(receivables)} toPay={sumPending(payables)} />
+      <BalanceCards summary={summary} toReceive={sumPending(receivables)} toPay={sumPending(bills.payables)} />
       <FinanceChart transactions={transactions} bills={bills} onCreate={() => setCreating(true)} />
 
       <section className="card space-y-4" aria-labelledby="tx-title">

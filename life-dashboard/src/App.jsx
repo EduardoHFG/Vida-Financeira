@@ -5,10 +5,13 @@ import AgendaWidget, { UpcomingAppointments } from './components/agenda/AgendaWi
 import AlertsWidget, { AlertList } from './components/alerts/AlertsWidget'
 import AuthScreen, { LoadingScreen } from './components/auth/AuthScreen'
 import BillWidget from './components/bills/BillWidget'
+import CardsWidget from './components/cards/CardsWidget'
 import BenefitsWidget from './components/finance/BenefitsWidget'
 import FinanceWidget from './components/finance/FinanceWidget'
 import InvestmentWidget from './components/finance/InvestmentWidget'
 import PlanningWidget from './components/finance/PlanningWidget'
+import BudgetWidget from './components/planning/BudgetWidget'
+import GoalsWidget from './components/planning/GoalsWidget'
 import AppHeader from './components/layout/AppHeader'
 import Hero from './components/layout/Hero'
 import Highlights from './components/layout/Highlights'
@@ -57,13 +60,20 @@ const PAGES = {
       <BillWidget key="receivable" kind="receivable" />
     </div>
   ),
+  cartoes: () => <CardsWidget />,
   guardado: () => (
     <>
       <InvestmentWidget />
       <BenefitsWidget />
     </>
   ),
-  planejamento: () => <PlanningWidget />,
+  planejamento: () => (
+    <>
+      <GoalsWidget />
+      <BudgetWidget />
+      <PlanningWidget />
+    </>
+  ),
   alertas: ({ alerts }) => <AlertsWidget alerts={alerts} onOpen={openArea} />,
   conta: () => <AccountWidget />,
 }

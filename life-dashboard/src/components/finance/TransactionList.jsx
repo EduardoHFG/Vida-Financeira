@@ -24,7 +24,7 @@ import { formatCurrency } from '../../utils/finance'
 import { itemMotion } from '../ui/motion'
 
 /** Ícone por categoria (deixa a lista mais fácil de ler de relance). */
-const CATEGORY_ICONS = {
+export const CATEGORY_ICONS = {
   Salário: Briefcase,
   Freelance: Laptop,
   Venda: Tag,
