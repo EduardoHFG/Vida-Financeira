@@ -5,7 +5,7 @@ import { useThemeColors } from '../../hooks/useThemeColors'
 import { formatDateBR } from '../../utils/dates'
 import { formatCurrency, formatPercent } from '../../utils/finance'
 import { historyOf, investmentTimeline, timelineSummary } from '../../utils/investments'
-import { ChartEmpty, ChartLegend, TooltipBox } from './ChartParts'
+import { ChartEmpty, ChartLegend, TooltipBox, niceAxis } from './ChartParts'
 
 const DAY = 86_400_000
 const signed = (v) => `${v >= 0 ? '+' : '−'} ${formatCurrency(Math.abs(v))}`
@@ -24,13 +24,6 @@ function axisTicks(points) {
   return [0, 1, 2, 3, 4].map((k) => points[Math.round((k * (points.length - 1)) / 4)].time)
 }
 
-/** Passo "redondo" do eixo (1, 2, 2,5 ou 5 vezes uma potência de 10). */
-function niceStep(raw) {
-  const magnitude = 10 ** Math.floor(Math.log10(raw))
-  const r = raw / magnitude
-  return (r <= 1 ? 1 : r <= 2 ? 2 : r <= 2.5 ? 2.5 : r <= 5 ? 5 : 10) * magnitude
-}
-
 /**
  * Eixo de valores com números redondos, perto dos dados para o crescimento de cada dia aparecer
  * (só passa para baixo do zero se algum valor for negativo).
@@ -39,14 +32,9 @@ function valueAxis(points, keys) {
   const values = points.flatMap((p) => keys.map((k) => p[k]))
   const min = Math.min(...values)
   const max = Math.max(...values)
-  const span = max - min || Math.max(Math.abs(max) * 0.02, 1)
-  const step = niceStep(span / 3)
-  const lowRaw = min >= 0 ? Math.max(0, min - span * 0.08) : min - span * 0.08
-  const low = Math.floor(lowRaw / step) * step
-  const high = Math.ceil((max + span * 0.08) / step) * step
-  const ticks = []
-  for (let v = low; v <= high + step / 2; v += step) ticks.push(Math.round(v * 100) / 100)
-  return { domain: [low, high], ticks, decimals: step >= 10 ? 0 : 2 }
+  const pad = max > min ? (max - min) * 0.08 : Math.max(Math.abs(max) * 0.02, 1)
+  const axis = niceAxis(min >= 0 ? Math.max(0, min - pad) : min - pad, max + pad, 3)
+  return { ...axis, decimals: axis.step >= 10 ? 0 : 2 }
 }
 
 /** Texto embaixo da data em cada atualização da lista. */

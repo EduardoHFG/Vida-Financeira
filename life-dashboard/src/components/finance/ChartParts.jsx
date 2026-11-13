@@ -80,3 +80,22 @@ export function ChartEmpty({ message, actionLabel, onAction }) {
     </div>
   )
 }
+
+/** Passo "redondo" do eixo (1, 2, 2,5 ou 5 vezes uma potência de 10). */
+function niceStep(raw) {
+  const magnitude = 10 ** Math.floor(Math.log10(raw))
+  const r = raw / magnitude
+  return (r <= 1 ? 1 : r <= 2 ? 2 : r <= 2.5 ? 2.5 : r <= 5 ? 5 : 10) * magnitude
+}
+
+/**
+ * Eixo com números redondos que cobre de `min` a `max` em cerca de `intervals` partes.
+ * Devolve { domain, ticks, step } para passar ao YAxis (domain e ticks).
+ */
+export function niceAxis(min, max, intervals = 4) {
+  if (max <= min) max = min + Math.max(Math.abs(min) * 0.02, 1)
+  const step = niceStep((max - min) / intervals)
+  const ticks = []
+  for (let k = Math.floor(min / step); k <= Math.ceil(max / step); k++) ticks.push(Number((k * step).toPrecision(12)))
+  return { domain: [ticks[0], ticks.at(-1)], ticks, step }
+}

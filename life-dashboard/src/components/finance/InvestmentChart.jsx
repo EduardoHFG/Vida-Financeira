@@ -3,7 +3,7 @@ import { Bar, BarChart, CartesianGrid, Cell, LabelList, ReferenceLine, Responsiv
 import { useReducedMotion } from '../../hooks/useReducedMotion'
 import { useThemeColors } from '../../hooks/useThemeColors'
 import { calculateReturn, formatCurrency, formatPercent } from '../../utils/finance'
-import { ChartEmpty, ChartLegend, TooltipBox } from './ChartParts'
+import { ChartEmpty, ChartLegend, TooltipBox, niceAxis } from './ChartParts'
 
 /** Rótulo do valor: acima da barra quando positivo, abaixo quando negativo. */
 function PercentLabel({ x, y, width, height, value, color }) {
@@ -30,6 +30,9 @@ export default function InvestmentChart({ investments, onCreate, onOpen }) {
   const colors = useThemeColors()
   const reduced = useReducedMotion()
   const data = investments.map((i) => ({ id: i.id, name: i.name, ...calculateReturn(i) }))
+  // Escala em números redondos, com folga para os rótulos acima (e abaixo, se negativo) das barras.
+  const percents = data.map((d) => d.percent)
+  const axis = niceAxis(Math.min(0, ...percents) * 1.4, Math.max(0, ...percents) * 1.3)
 
   const renderTooltip = ({ active, payload }) => {
     if (!active || !payload?.length) return null
@@ -74,8 +77,9 @@ export default function InvestmentChart({ investments, onCreate, onOpen }) {
                 axisLine={false}
                 tickLine={false}
                 width={48}
-                tickFormatter={(v) => `${Math.round(v)}%`}
-                domain={[(min) => Math.min(0, min * 1.4), (max) => Math.max(0, max * 1.3)]}
+                tickFormatter={(v) => `${v.toLocaleString('pt-BR', { maximumFractionDigits: 2 })}%`}
+                domain={axis.domain}
+                ticks={axis.ticks}
               />
               <ReferenceLine y={0} stroke={colors.zero} strokeWidth={1.5} />
               <Tooltip cursor={{ fill: colors.grid }} content={renderTooltip} />
