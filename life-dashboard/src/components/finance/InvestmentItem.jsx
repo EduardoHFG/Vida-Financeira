@@ -1,5 +1,5 @@
 import { m } from 'motion/react'
-import { Pencil, Trash2 } from 'lucide-react'
+import { ChevronRight, Pencil, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { calculateReturn, formatCurrency, formatPercent } from '../../utils/finance'
 import { isValidAmount } from '../../utils/validation'
@@ -13,9 +13,10 @@ import { itemMotion } from '../ui/motion'
  * - investment:              { id, name, invested, current }
  * - onUpdateCurrent(id, v):  informa quanto vale hoje
  * - onContribute(id, v):     novo aporte (soma no aportado e no atual)
+ * - onOpen(investment):      abre a evolução dia a dia
  * - onEdit(investment), onDelete(investment)
  */
-export default function InvestmentItem({ investment, onUpdateCurrent, onContribute, onEdit, onDelete }) {
+export default function InvestmentItem({ investment, onUpdateCurrent, onContribute, onOpen, onEdit, onDelete }) {
   const [value, setValue] = useState('')
   const [error, setError] = useState('')
   const { gain, percent } = calculateReturn(investment)
@@ -35,18 +36,24 @@ export default function InvestmentItem({ investment, onUpdateCurrent, onContribu
 
   return (
     <m.li {...itemMotion} className="group space-y-3 py-4">
-      <div className="flex items-center gap-3">
-        <div className="min-w-0 flex-1">
-          <p className="truncate text-base font-semibold">{investment.name}</p>
-          <p className="text-sm text-muted">Aportado: {formatCurrency(investment.invested)}</p>
-        </div>
-
-        <div className="text-right">
-          <p className="tabular text-lg font-semibold">{formatCurrency(investment.current)}</p>
-          <p className={`tabular text-sm font-semibold ${positive ? 'text-info' : 'text-loss'}`}>
-            {positive ? '+' : '−'} {formatCurrency(Math.abs(gain))} ({formatPercent(percent)})
-          </p>
-        </div>
+      <div className="flex items-start gap-2">
+        {/* Nome, valor e rendimento: tocar abre a evolução dia a dia. */}
+        <button type="button" onClick={() => onOpen(investment)} className="group/open -m-2 min-w-0 flex-1 rounded-2xl p-2 text-left transition-colors duration-200 hover:bg-ink/[.06]">
+          <span className="flex items-center gap-1 text-base font-semibold">
+            <span className="truncate">{investment.name}</span>
+            <ChevronRight size={16} className="shrink-0 text-muted transition-transform duration-200 group-hover/open:translate-x-0.5" aria-hidden="true" />
+          </span>
+          <span className="mt-0.5 flex flex-wrap items-baseline gap-x-2">
+            <span className="tabular text-lg font-semibold">{formatCurrency(investment.current)}</span>
+            <span className={`tabular whitespace-nowrap text-sm font-semibold ${positive ? 'text-info' : 'text-loss'}`}>
+              {positive ? '+' : '−'} {formatCurrency(Math.abs(gain))} ({formatPercent(percent)})
+            </span>
+          </span>
+          <span className="block text-sm text-muted">
+            Aportado: {formatCurrency(investment.invested)}
+            <span className="sr-only"> (ver evolução)</span>
+          </span>
+        </button>
 
         <button onClick={() => onEdit(investment)} className="edit-btn" aria-label={`Editar ${investment.name}`} title="Editar">
           <Pencil size={16} aria-hidden="true" />

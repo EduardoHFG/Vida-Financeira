@@ -1,4 +1,5 @@
 import { DEFAULT_ALERT_SETTINGS } from '../constants.js'
+import { MAX_HISTORY } from './investments.js'
 import { isValidISODate, isValidTime } from './validation.js'
 
 /*
@@ -43,6 +44,19 @@ const validTransaction = (t) =>
   (t.recurrence !== 'installments' || isInt(t.installments, 1, 120))
 
 const validInvestment = (i) => isStr(i.id) && isStr(i.name) && isNum(i.invested) && isNum(i.current)
+const validHistoryPoint = (p) => isObj(p) && isValidISODate(p.date) && isNum(p.invested) && isNum(p.current)
+
+/**
+ * Histórico do investimento: um histórico estragado nunca derruba o investimento.
+ * Ficam só os pontos válidos, um por dia, em ordem de data, no máximo MAX_HISTORY.
+ */
+function cleanHistory(investment) {
+  if (investment.history == null) return investment
+  const { history, ...rest } = investment
+  if (!Array.isArray(history)) return rest
+  const sorted = history.filter(validHistoryPoint).sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0))
+  return { ...rest, history: [...new Map(sorted.map((p) => [p.date, p])).values()].slice(-MAX_HISTORY) }
+}
 
 const validBill = (b) =>
   isStr(b.id) &&
@@ -88,7 +102,10 @@ const validBucket = (b) => isStr(b.id) && isStr(b.name) && isNum(b.percent) && b
 
 export const sanitizeTasks = (saved) => pickList(saved, 'tasks', validTask)
 export const sanitizeFinance = (saved) => pickList(saved, 'transactions', validTransaction)
-export const sanitizeInvestments = (saved) => pickList(saved, 'investments', validInvestment)
+export function sanitizeInvestments(saved) {
+  const picked = pickList(saved, 'investments', validInvestment)
+  return picked.investments ? { investments: picked.investments.map(cleanHistory) } : picked
+}
 export const sanitizeBills = (saved) => pickList(saved, 'items', validBill)
 export const sanitizeAgenda = (saved) => pickList(saved, 'appointments', validAppointment)
 export const sanitizeBenefits = (saved) => ({ ...pickList(saved, 'benefits', validBenefit), ...pickList(saved, 'entries', validEntry) })

@@ -24,11 +24,12 @@ function PercentLabel({ x, y, width, height, value, color }) {
  * Props:
  * - investments: lista de investimentos
  * - onCreate:    abre o cadastro (estado vazio)
+ * - onOpen(id):  abre a evolução dia a dia do investimento clicado
  */
-export default function InvestmentChart({ investments, onCreate }) {
+export default function InvestmentChart({ investments, onCreate, onOpen }) {
   const colors = useThemeColors()
   const reduced = useReducedMotion()
-  const data = investments.map((i) => ({ name: i.name, ...calculateReturn(i) }))
+  const data = investments.map((i) => ({ id: i.id, name: i.name, ...calculateReturn(i) }))
 
   const renderTooltip = ({ active, payload }) => {
     if (!active || !payload?.length) return null
@@ -55,9 +56,17 @@ export default function InvestmentChart({ investments, onCreate }) {
       </h2>
 
       <div className="panel relative">
-        <div className="h-[280px] sm:h-[360px]" role="img" aria-label="Gráfico do rendimento em porcentagem de cada investimento">
+        <div className={`h-[280px] sm:h-[360px] ${data.length ? 'cursor-pointer' : ''}`} role="img" aria-label="Gráfico do rendimento em porcentagem de cada investimento">
           <ResponsiveContainer width="100%" height="100%">
-            <BarChart data={data} margin={{ top: 28, right: 8, left: 0, bottom: 0 }} barCategoryGap="24%">
+            <BarChart
+              data={data}
+              margin={{ top: 28, right: 8, left: 0, bottom: 0 }}
+              barCategoryGap="24%"
+              onClick={(state) => {
+                const id = state?.activePayload?.[0]?.payload?.id
+                if (id) onOpen(id)
+              }}
+            >
               <CartesianGrid vertical={false} strokeDasharray="4 4" stroke={colors.grid} />
               <XAxis dataKey="name" tick={{ fill: colors.axis, fontSize: 12 }} axisLine={false} tickLine={false} interval={0} />
               <YAxis
@@ -82,12 +91,15 @@ export default function InvestmentChart({ investments, onCreate }) {
         {data.length === 0 && <ChartEmpty message="Nenhum investimento cadastrado ainda." actionLabel="Cadastrar o primeiro" onAction={onCreate} />}
       </div>
 
-      <ChartLegend
-        items={[
-          { name: 'Rendendo', color: colors.invest },
-          { name: 'Abaixo do aportado', color: colors.expense },
-        ]}
-      />
+      <div className="flex flex-wrap items-center justify-between gap-x-5 gap-y-2">
+        <ChartLegend
+          items={[
+            { name: 'Rendendo', color: colors.invest },
+            { name: 'Abaixo do aportado', color: colors.expense },
+          ]}
+        />
+        {data.length > 0 && <p className="text-sm text-muted">Toque numa barra para ver a evolução dia a dia.</p>}
+      </div>
     </section>
   )
 }

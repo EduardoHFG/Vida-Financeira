@@ -10,6 +10,7 @@ import AnimatedNumber from '../ui/AnimatedNumber'
 import Modal from '../ui/Modal'
 import MoneyInput from '../ui/MoneyInput'
 import InvestmentChart from './InvestmentChart'
+import InvestmentDetail from './InvestmentDetail'
 import InvestmentItem from './InvestmentItem'
 
 /** Cadastro e edição de um investimento. */
@@ -69,6 +70,8 @@ export default function InvestmentWidget() {
   const addContribution = useInvestmentStore((s) => s.addContribution)
 
   const [modal, setModal] = useState(null) // null | { item? }
+  const [detailId, setDetailId] = useState(null)
+  const detail = investments.find((i) => i.id === detailId)
   const summary = useMemo(() => summarizeInvestments(investments), [investments])
   const positive = summary.gain >= 0
 
@@ -131,6 +134,7 @@ export default function InvestmentWidget() {
                     addContribution(id, v)
                     toast('Aporte registrado')
                   }}
+                  onOpen={(item) => setDetailId(item.id)}
                   onEdit={(item) => setModal({ item })}
                   onDelete={remove}
                 />
@@ -140,7 +144,13 @@ export default function InvestmentWidget() {
         )}
       </section>
 
-      <InvestmentChart investments={investments} onCreate={() => setModal({})} />
+      <InvestmentChart investments={investments} onCreate={() => setModal({})} onOpen={setDetailId} />
+
+      {detail && (
+        <Modal title={detail.name} wide onClose={() => setDetailId(null)}>
+          <InvestmentDetail investment={detail} />
+        </Modal>
+      )}
 
       {modal && (
         <Modal title={modal.item ? `Editar: ${modal.item.name}` : 'Novo investimento'} onClose={() => setModal(null)}>
