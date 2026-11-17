@@ -5,7 +5,7 @@ self.addEventListener('activate', (event) => event.waitUntil(self.clients.claim(
 
 self.addEventListener('push', (event) => {
   const { title, body, tag } = event.data.json()
-  event.waitUntil(self.registration.showNotification(title, { body, tag, icon: '/icon.svg' }))
+  event.waitUntil(self.registration.showNotification(title, { body, tag, icon: '/icon-192.png' }))
 })
 
 self.addEventListener('notificationclick', (event) => {

@@ -14,6 +14,7 @@ import BudgetWidget from './components/planning/BudgetWidget'
 import GoalsWidget from './components/planning/GoalsWidget'
 import AppHeader from './components/layout/AppHeader'
 import Hero from './components/layout/Hero'
+import InstallPrompt from './components/layout/InstallPrompt'
 import Highlights from './components/layout/Highlights'
 import Page from './components/layout/Page'
 import TabBar from './components/layout/TabBar'
@@ -128,6 +129,7 @@ function Dashboard() {
       </main>
 
       <TabBar page={page} alertCount={alerts.length} />
+      <InstallPrompt />
     </>
   )
 }
