@@ -1,3 +1,4 @@
+import { nextOccurrence } from './agenda.js'
 import { budgetStatus, spendingByCategory } from './budgets.js'
 import { pendingInvoices } from './cards.js'
 import { daysBetween, formatDateBR, formatMonthLabel, toISODate } from './dates.js'
@@ -105,10 +106,13 @@ export function buildAlerts({ tasks, appointments, payables, receivables, transa
   }
 
   if (settings.agenda.enabled) {
-    for (const a of appointments) {
-      if (a.alert === false) continue
+    for (const appointment of appointments) {
+      if (appointment.alert === false) continue
+      // Compromissos que se repetem avisam da próxima vez; concluídos e horários que já passaram não contam.
+      const date = nextOccurrence(appointment, todayISO, nowHM)
+      if (!date) continue
+      const a = { ...appointment, date }
       const daysLeft = daysBetween(todayISO, a.date)
-      if (daysLeft < 0 || (daysLeft === 0 && a.time && a.time < nowHM)) continue
       const offset = reachedOffset(settings.agenda.offsets, daysLeft, settings.agenda.time, nowHM)
       if (offset === null) continue
       const when = whenText(daysLeft)

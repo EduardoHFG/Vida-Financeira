@@ -73,8 +73,18 @@ export const TASK_RECURRENCES = [
 /** Tipos de repetição de uma transação financeira. */
 export const TRANSACTION_RECURRENCES = [
   { value: 'once', label: 'Única vez' },
+  { value: 'weekly', label: 'Fixa toda semana' },
   { value: 'monthly', label: 'Fixa todo mês' },
   { value: 'installments', label: 'Parcelada' },
+]
+
+/** Repetição de um compromisso da agenda (sem o campo = não repete). */
+export const APPOINTMENT_REPEATS = [
+  { value: 'none', label: 'Não repete' },
+  { value: 'daily', label: 'Todo dia' },
+  { value: 'weekly', label: 'Toda semana' },
+  { value: 'monthly', label: 'Todo mês' },
+  { value: 'yearly', label: 'Todo ano' },
 ]
 
 /** Valores rápidos (atalhos) mostrados nos formulários de valor. */

@@ -1,4 +1,4 @@
-import { DEFAULT_ALERT_SETTINGS } from '../constants.js'
+import { APPOINTMENT_REPEATS, DEFAULT_ALERT_SETTINGS } from '../constants.js'
 import { MAX_HISTORY } from './investments.js'
 import { isValidISODate, isValidTime } from './validation.js'
 
@@ -40,7 +40,7 @@ const validTransaction = (t) =>
   isValidISODate(t.date) &&
   isStr(t.category) &&
   optStr(t.description) &&
-  [undefined, null, 'once', 'monthly', 'installments'].includes(t.recurrence) &&
+  [undefined, null, 'once', 'weekly', 'monthly', 'installments'].includes(t.recurrence) &&
   (t.recurrence !== 'installments' || isInt(t.installments, 1, 120))
 
 const validInvestment = (i) => isStr(i.id) && isStr(i.name) && isNum(i.invested) && isNum(i.current)
@@ -71,7 +71,14 @@ const validBill = (b) =>
   (b.doneAt == null || isValidISODate(b.doneAt))
 
 const validAppointment = (a) =>
-  isStr(a.id) && isStr(a.title) && isValidISODate(a.date) && (a.time == null || isValidTime(a.time)) && optStr(a.location) && optStr(a.notes)
+  isStr(a.id) &&
+  isStr(a.title) &&
+  isValidISODate(a.date) &&
+  (a.time == null || isValidTime(a.time)) &&
+  optStr(a.location) &&
+  optStr(a.notes) &&
+  (a.repeat == null || APPOINTMENT_REPEATS.some((r) => r.value === a.repeat)) &&
+  (a.doneDates == null || (Array.isArray(a.doneDates) && a.doneDates.length <= 5000 && a.doneDates.every(isValidISODate)))
 
 const validBenefit = (b) =>
   isStr(b.id) &&

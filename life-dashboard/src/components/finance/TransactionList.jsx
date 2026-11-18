@@ -47,7 +47,8 @@ export const CATEGORY_ICONS = {
 function Badges({ item }) {
   return (
     <>
-      {item.recurrence === 'monthly' && <span className="badge ml-2 bg-ink/10 text-ink/75">Mensal</span>}
+      {item.recurrence === 'weekly' && <span className="badge ml-2 bg-ink/10 text-ink/75">Semanal</span>}
+      {item.recurrence === 'monthly' &&<span className="badge ml-2 bg-ink/10 text-ink/75">Mensal</span>}
       {item.recurrence === 'installments' && (
         <span className="badge ml-2 bg-ink/10 text-ink/75">
           {item.occurrence}/{item.total}

@@ -1,11 +1,13 @@
 import { AnimatePresence, m } from 'motion/react'
-import { BellOff, CalendarDays, MapPin, Pencil, Plus, Trash2 } from 'lucide-react'
+import { BellOff, CalendarDays, MapPin, Pencil, Plus, Repeat, Trash2 } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { WEEKDAYS } from '../../constants'
 import { removeWithUndo } from '../../lib/undo'
 import { useAgendaStore } from '../../store/useAgendaStore'
 import { toast } from '../../store/useToastStore'
+import { expandAppointments, nextOccurrence, repeatLabel, repeatOf } from '../../utils/agenda'
 import { addDays, daysBetween, endOfMonth, formatDateBR, parseISODate, startOfMonth, toISODate } from '../../utils/dates'
+import Checkbox from '../ui/Checkbox'
 import Modal from '../ui/Modal'
 import MonthNav from '../ui/MonthNav'
 import { itemMotion } from '../ui/motion'
@@ -22,12 +24,22 @@ function calendarDays(month) {
   return days
 }
 
-function AppointmentRow({ item, onEdit, onDelete, showDate = false }) {
+/**
+ * Uma ocorrência na lista. Com `onToggle`, mostra a caixa de concluído
+ * (num compromisso que se repete, vale só para aquele dia).
+ */
+function AppointmentRow({ item, onToggle, onEdit, onDelete, showDate = false }) {
+  const repeats = repeatOf(item) !== 'none'
   return (
-    <m.li {...itemMotion} className="list-row group flex items-start gap-3 px-2 py-3">
-      <span className="tabular mt-0.5 w-14 shrink-0 text-sm font-semibold">{item.time || 'Dia todo'}</span>
+    <m.li {...itemMotion} className={`list-row group flex items-start gap-3 px-2 py-3 ${onToggle ? 'pl-0' : ''}`}>
+      {onToggle && (
+        <span className="-my-2.5">
+          <Checkbox checked={Boolean(item.done)} onChange={() => onToggle(item)} label={`Concluído: ${item.title}`} title="Marcar como concluído" />
+        </span>
+      )}
+      <span className={`tabular mt-0.5 w-14 shrink-0 text-sm font-semibold ${item.done ? 'text-muted' : ''}`}>{item.time || 'Dia todo'}</span>
       <div className="min-w-0 flex-1">
-        <p className="flex items-center gap-1.5 text-base font-semibold">
+        <p className={`flex items-center gap-1.5 text-base font-semibold ${item.done ? 'text-muted line-through' : ''}`}>
           {item.title}
           {item.alert === false && (
             <>
@@ -38,6 +50,12 @@ function AppointmentRow({ item, onEdit, onDelete, showDate = false }) {
         </p>
         <p className="flex flex-wrap items-center gap-x-2 text-sm text-muted">
           {showDate && <span>{formatDateBR(item.date)}</span>}
+          {repeats && (
+            <span className="inline-flex items-center gap-1">
+              <Repeat size={13} aria-hidden="true" />
+              {repeatLabel(item)}
+            </span>
+          )}
           {item.location && (
             <span className="inline-flex items-center gap-1">
               <MapPin size={13} aria-hidden="true" />
@@ -64,8 +82,21 @@ function AppointmentRow({ item, onEdit, onDelete, showDate = false }) {
 /** Próximos compromissos, para a área "Hoje". */
 export function UpcomingAppointments({ onOpen }) {
   const appointments = useAgendaStore((s) => s.appointments)
+  const toggleDone = useAgendaStore((s) => s.toggleDone)
   const today = toISODate(new Date())
-  const next = useMemo(() => appointments.filter((a) => a.date >= today).sort(byDateTime).slice(0, 4), [appointments, today])
+  // Um item por compromisso: a próxima vez que ele acontece (os que se repetem não enchem a lista).
+  const next = useMemo(
+    () =>
+      appointments
+        .map((a) => {
+          const date = nextOccurrence(a, today)
+          return date && { ...a, date, done: false }
+        })
+        .filter(Boolean)
+        .sort(byDateTime)
+        .slice(0, 4),
+    [appointments, today],
+  )
 
   return (
     <section className="card space-y-4" aria-labelledby="upcoming-title">
@@ -83,7 +114,7 @@ export function UpcomingAppointments({ onOpen }) {
         <ul className="-mx-2">
           <AnimatePresence initial={false}>
             {next.map((a) => (
-              <AppointmentRow key={a.id} item={a} showDate />
+              <AppointmentRow key={a.id} item={a} showDate onToggle={(item) => toggleDone(item.id, item.date)} />
             ))}
           </AnimatePresence>
         </ul>
@@ -97,17 +128,21 @@ export function UpcomingAppointments({ onOpen }) {
 
 /** Agenda completa: calendário do mês e compromissos do dia escolhido. */
 export default function AgendaWidget() {
-  const { appointments, addAppointment, updateAppointment } = useAgendaStore()
+  const { appointments, addAppointment, updateAppointment, toggleDone } = useAgendaStore()
   const today = toISODate(new Date())
   const [month, setMonth] = useState(() => startOfMonth(new Date()))
   const [selected, setSelected] = useState(today)
   const [modal, setModal] = useState(null)
 
+  const days = calendarDays(month)
+  // Ocorrências dos dias à vista (e do dia escolhido), já com as repetições.
+  const from = selected < days[0] ? selected : days[0]
+  const to = selected > days.at(-1) ? selected : days.at(-1)
   const byDay = useMemo(() => {
     const map = {}
-    for (const a of [...appointments].sort(byDateTime)) (map[a.date] ??= []).push(a)
+    for (const a of expandAppointments(appointments, from, to).sort(byDateTime)) (map[a.date] ??= []).push(a)
     return map
-  }, [appointments])
+  }, [appointments, from, to])
 
   const monthPrefix = toISODate(month).slice(0, 7)
   const dayItems = byDay[selected] ?? []
@@ -121,7 +156,7 @@ export default function AgendaWidget() {
   }
 
   const remove = (item) =>
-    removeWithUndo(`Excluído: ${item.title}`, [{ store: useAgendaStore, field: 'appointments', match: (a) => a.id === item.id }])
+    removeWithUndo(`Excluído: ${item.title}${repeatOf(item) !== 'none' ? ' (todas as repetições)' : ''}`, [{ store: useAgendaStore, field: 'appointments', match: (a) => a.id === item.id }])
 
   return (
     <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
@@ -145,7 +180,7 @@ export default function AgendaWidget() {
           ))}
         </div>
         <div className="grid grid-cols-7 gap-1">
-          {calendarDays(month).map((iso) => {
+          {days.map((iso) => {
             const items = byDay[iso] ?? []
             const isSelected = iso === selected
             const outside = !iso.startsWith(monthPrefix)
@@ -162,7 +197,7 @@ export default function AgendaWidget() {
               >
                 <span className={`tabular grid h-7 w-7 place-items-center rounded-full text-sm font-semibold ${iso === today ? 'bg-ink text-canvas' : ''}`}>{parseISODate(iso).getDate()}</span>
                 {items.slice(0, 2).map((a) => (
-                  <span key={a.id} className="hidden w-full truncate rounded-md bg-ink/10 px-1 text-[11px] font-medium sm:block">
+                  <span key={a.id} className={`hidden w-full truncate rounded-md bg-ink/10 px-1 text-[11px] font-medium sm:block ${a.done ? 'text-muted line-through' : ''}`}>
                     {a.title}
                   </span>
                 ))}
@@ -192,7 +227,13 @@ export default function AgendaWidget() {
           <ul className="-mx-2">
             <AnimatePresence initial={false}>
               {dayItems.map((a) => (
-                <AppointmentRow key={a.id} item={a} onEdit={(item) => setModal({ item })} onDelete={remove} />
+                <AppointmentRow
+                  key={a.id}
+                  item={a}
+                  onToggle={(item) => toggleDone(item.id, item.date)}
+                  onEdit={(item) => setModal({ item: { ...item, date: item.seriesDate } })}
+                  onDelete={remove}
+                />
               ))}
             </AnimatePresence>
           </ul>
@@ -201,13 +242,16 @@ export default function AgendaWidget() {
 
       {modal && (
         <Modal title={modal.item ? 'Editar compromisso' : 'Novo compromisso'} onClose={close}>
+          {modal.item && repeatOf(modal.item) !== 'none' && (
+            <p className="mb-4 rounded-2xl bg-warn/10 p-3 text-sm font-medium text-warn">Esta alteração vale para todas as repetições deste compromisso.</p>
+          )}
           <AppointmentForm
             initial={modal.item}
             defaultDate={selected}
             onSubmit={(data) => {
               if (modal.item) updateAppointment(modal.item.id, data)
               else addAppointment(data)
-              pickDay(data.date)
+              if (data.repeat === 'none') pickDay(data.date)
               close()
               toast(modal.item ? 'Alterações salvas' : 'Compromisso adicionado')
             }}

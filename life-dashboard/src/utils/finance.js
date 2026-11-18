@@ -15,6 +15,7 @@ export const formatPercent = (value) =>
 /**
  * Gera as ocorrências de um lançamento até a data limite (por padrão, hoje).
  * - once:         1 ocorrência (na data informada)
+ * - weekly:       uma por semana, para sempre (no mesmo dia da semana do início)
  * - monthly:      uma por mês, para sempre (a partir da data de início)
  * - installments: uma por mês, durante N parcelas
  * Cada ocorrência recebe `occurrence` (1, 2, 3...) e `total` (nº de parcelas ou null).
@@ -22,12 +23,12 @@ export const formatPercent = (value) =>
 export function expandTransaction(transaction, until = new Date()) {
   const start = parseISODate(transaction.date)
   const recurrence = transaction.recurrence ?? 'once'
-  const total = recurrence === 'installments' ? transaction.installments : recurrence === 'monthly' ? Infinity : 1
+  const total = recurrence === 'installments' ? transaction.installments : recurrence === 'monthly' || recurrence === 'weekly' ? Infinity : 1
   const occurrences = []
 
   for (let i = 0; i < total; i++) {
-    const date = addMonths(start, i)
-    if (date > until) break // ainda não chegou (também evita loop infinito no "monthly")
+    const date = recurrence === 'weekly' ? addDays(start, 7 * i) : addMonths(start, i)
+    if (date > until) break // ainda não chegou (também evita loop infinito no "monthly" e no "weekly")
     occurrences.push({
       ...transaction,
       date: toISODate(date),

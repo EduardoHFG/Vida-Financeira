@@ -1,5 +1,5 @@
 import { AnimatePresence } from 'motion/react'
-import { PiggyBank, Plus } from 'lucide-react'
+import { Info, PiggyBank, Plus } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { removeWithUndo } from '../../lib/undo'
 import { useInvestmentStore } from '../../store/useInvestmentStore'
@@ -120,7 +120,15 @@ export default function InvestmentWidget() {
             </button>
           </div>
         ) : (
-          <ul className="divide-y divide-ink/10">
+          <>
+            <p className="tile flex items-start gap-2.5 rounded-2xl p-3 text-sm text-ink/75">
+              <Info size={18} className="mt-0.5 shrink-0 text-info" aria-hidden="true" />
+              <span>
+                <strong className="text-ink">Toque num investimento</strong> para ver mais informações: o gráfico dia a dia, quanto rendeu desde o começo, a
+                média por dia e todas as atualizações.
+              </span>
+            </p>
+            <ul className="divide-y divide-ink/10">
             <AnimatePresence initial={false}>
               {investments.map((inv) => (
                 <InvestmentItem
@@ -140,7 +148,8 @@ export default function InvestmentWidget() {
                 />
               ))}
             </AnimatePresence>
-          </ul>
+            </ul>
+          </>
         )}
       </section>
 

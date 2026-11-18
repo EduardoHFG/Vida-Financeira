@@ -8,7 +8,7 @@ import { mergeWith, sanitizeFinance } from '../utils/sanitize'
  * Formato de uma transação:
  * {
  *   id, type: 'income' | 'expense', amount, category, date: 'YYYY-MM-DD', description,
- *   recurrence: 'once' | 'monthly' | 'installments',
+ *   recurrence: 'once' | 'weekly' | 'monthly' | 'installments',
  *   installments: number   // só para 'installments' (quantidade de parcelas)
  * }
  *
