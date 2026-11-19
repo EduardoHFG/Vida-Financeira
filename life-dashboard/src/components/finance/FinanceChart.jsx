@@ -70,11 +70,11 @@ export default function FinanceChart({ transactions, bills, onCreate }) {
 
   /** Uma série no tipo escolhido (linha, área ou pontos). Função, não componente: o Recharts precisa do elemento direto. */
   const lineSeries = (key, color, dashed) => {
-    const common = { key, dataKey: key, stroke: color, ...animation }
+    const common = { dataKey: key, stroke: color, ...animation }
     const dot = { r: 3.5, fill: dashed ? colors.panel : color, stroke: color, strokeWidth: dashed ? 2 : 0 }
-    if (type === 'dots') return <Line {...common} stroke="transparent" dot={{ ...dot, r: 4.5 }} activeDot={{ r: 7, fill: color }} />
-    if (type === 'area' && !dashed) return <Area {...common} type="monotone" fill={color} fillOpacity={0.18} strokeWidth={2.5} dot={false} activeDot={{ r: 5 }} />
-    return <Line {...common} type="monotone" strokeWidth={dashed ? 2 : 2.5} strokeDasharray={dashed ? '6 5' : undefined} dot={period === 'day' ? false : dot} activeDot={{ r: 5 }} />
+    if (type === 'dots') return <Line key={key} {...common} stroke="transparent" dot={{ ...dot, r: 4.5 }} activeDot={{ r: 7, fill: color }} />
+    if (type === 'area' && !dashed) return <Area key={key} {...common} type="monotone" fill={color} fillOpacity={0.18} strokeWidth={2.5} dot={false} activeDot={{ r: 5 }} />
+    return <Line key={key} {...common} type="monotone" strokeWidth={dashed ? 2 : 2.5} strokeDasharray={dashed ? '6 5' : undefined} dot={period === 'day' ? false : dot} activeDot={{ r: 5 }} />
   }
 
   const renderPieTooltip = ({ active, payload }) => {
