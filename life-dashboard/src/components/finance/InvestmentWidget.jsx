@@ -1,6 +1,7 @@
 import { AnimatePresence } from 'motion/react'
 import { Info, PiggyBank, Plus } from 'lucide-react'
 import { useMemo, useState } from 'react'
+import { playMoneySound } from '../../lib/sounds'
 import { removeWithUndo } from '../../lib/undo'
 import { useInvestmentStore } from '../../store/useInvestmentStore'
 import { toast } from '../../store/useToastStore'
@@ -141,6 +142,7 @@ export default function InvestmentWidget() {
                   onContribute={(id, v) => {
                     addContribution(id, v)
                     toast('Aporte registrado')
+                    playMoneySound()
                   }}
                   onOpen={(item) => setDetailId(item.id)}
                   onEdit={(item) => setModal({ item })}
@@ -170,6 +172,7 @@ export default function InvestmentWidget() {
               else addInvestment(data) // valor atual vazio = igual ao aportado
               setModal(null)
               toast(modal.item ? 'Alterações salvas' : 'Investimento adicionado')
+              if (!modal.item) playMoneySound()
             }}
           />
         </Modal>

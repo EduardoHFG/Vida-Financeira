@@ -1,5 +1,6 @@
 import { Plus, ReceiptText } from 'lucide-react'
 import { useMemo, useState } from 'react'
+import { playMoneySound } from '../../lib/sounds'
 import { removeWithUndo } from '../../lib/undo'
 import { useFinanceStore } from '../../store/useFinanceStore'
 import { useCardStore } from '../../store/useCardStore'
@@ -119,6 +120,7 @@ export default function FinanceWidget() {
               addTransaction(data)
               setCreating(false)
               toast(data.type === 'income' ? 'Receita registrada' : 'Despesa registrada')
+              if (data.type === 'income') playMoneySound()
             }}
           />
         </Modal>

@@ -2,7 +2,7 @@ import { Bell, CalendarDays, CreditCard, Gauge, Inbox, ListChecks, Send, Triangl
 import { useState } from 'react'
 import { ALERT_OFFSETS } from '../../constants'
 import { pushAvailable, subscribePush, unsubscribePush } from '../../lib/push'
-import { playAlertSound, playTabSound, setSoundEnabled, useSoundEnabled } from '../../lib/sounds'
+import { playAlertSound, playMoneySound, playTabSound, setSoundEnabled, useSoundEnabled } from '../../lib/sounds'
 import { useAlertStore } from '../../store/useAlertStore'
 import { useAuthStore } from '../../store/useAuthStore'
 import { notificationsSupported, requestNotificationPermission, showNotification } from '../../utils/notify'
@@ -130,6 +130,7 @@ const Check = ({ checked, onChange, label }) => (
 function SoundSettings() {
   const alertOn = useSoundEnabled('alert')
   const tabOn = useSoundEnabled('tab')
+  const moneyOn = useSoundEnabled('money')
   return (
     <div className="stat space-y-1">
       <p className="flex items-center gap-2 text-base font-semibold">
@@ -151,6 +152,14 @@ function SoundSettings() {
           if (on) playTabSound()
         }}
         label="Toque baixinho ao trocar de aba"
+      />
+      <Check
+        checked={moneyOn}
+        onChange={(on) => {
+          setSoundEnabled('money', on)
+          if (on) playMoneySound()
+        }}
+        label="Caixa registradora quando entra dinheiro"
       />
       <p className="text-sm text-ink/75">Valem só neste aparelho e tocam com o site aberto. Com o site fechado, a notificação usa o som do celular.</p>
     </div>
