@@ -1,5 +1,6 @@
 import { useAgendaStore } from '../store/useAgendaStore'
 import { useAlertStore } from '../store/useAlertStore'
+import { useAppearanceStore } from '../store/useAppearanceStore'
 import { useAuthStore } from '../store/useAuthStore'
 import { useBenefitStore } from '../store/useBenefitStore'
 import { useBudgetStore } from '../store/useBudgetStore'
@@ -12,6 +13,7 @@ import { usePlanStore } from '../store/usePlanStore'
 import { useReceivableStore } from '../store/useReceivableStore'
 import { useProfileStore } from '../store/useProfileStore'
 import { useTaskStore } from '../store/useTaskStore'
+import { sanitizeAppearance } from '../utils/appearance'
 import { sanitizeAgenda, sanitizeAlerts, sanitizeBenefits, sanitizeBills, sanitizeBudgets, sanitizeCards, sanitizeFinance, sanitizeGoals, sanitizeInvestments, sanitizePlan, sanitizeProfile, sanitizeTasks } from '../utils/sanitize'
 import { subscribePush, unsubscribePush } from './push'
 import { supabase } from './supabase'
@@ -35,6 +37,8 @@ export const DOCS = [
   { key: 'budgets', store: useBudgetStore, fields: ['limits'], settings: true, sanitize: sanitizeBudgets },
   { key: 'plan', store: usePlanStore, fields: ['buckets'], settings: true, sanitize: sanitizePlan },
   { key: 'profile', store: useProfileStore, fields: ['name', 'photo'], settings: true, sanitize: sanitizeProfile },
+  // A foto de fundo fica só no aparelho (é grande e cada aparelho tem uma tela diferente).
+  { key: 'appearance', store: useAppearanceStore, fields: ['blur', 'dim', 'colors', 'charts'], settings: true, sanitize: sanitizeAppearance },
   { key: 'alerts', store: useAlertStore, fields: ['checkin', 'agenda', 'payables', 'receivables', 'cards', 'budgets', 'dismissed'], settings: true, sanitize: sanitizeAlerts },
 ]
 

@@ -21,6 +21,7 @@ import TabBar from './components/layout/TabBar'
 import TaskWidget from './components/tasks/TaskWidget'
 import Toaster from './components/ui/Toaster'
 import { useAlerts } from './hooks/useAlerts'
+import { useApplyAppearance } from './hooks/useApplyAppearance'
 import { linkTo, navigate, openArea, scrollToSection, takePendingTarget, useRoute } from './lib/navigation'
 import { supabase } from './lib/supabase'
 import { useAuthStore } from './store/useAuthStore'
@@ -139,6 +140,7 @@ function Dashboard() {
  * Sem ela (variáveis do Supabase ausentes), o site funciona direto, só neste navegador.
  */
 export default function App() {
+  useApplyAppearance()
   const ready = useAuthStore((s) => s.ready)
   const user = useAuthStore((s) => s.user)
   const recovery = useAuthStore((s) => s.recovery)

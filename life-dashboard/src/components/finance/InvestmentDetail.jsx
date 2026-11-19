@@ -1,11 +1,12 @@
 import { useMemo, useState } from 'react'
-import { Area, CartesianGrid, ComposedChart, Line, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
+import { Area, Bar, CartesianGrid, ComposedChart, Line, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { useReducedMotion } from '../../hooks/useReducedMotion'
 import { useThemeColors } from '../../hooks/useThemeColors'
 import { formatDateBR } from '../../utils/dates'
 import { formatCurrency, formatPercent } from '../../utils/finance'
 import { historyOf, investmentTimeline, timelineSummary } from '../../utils/investments'
 import { ChartEmpty, ChartLegend, TooltipBox, niceAxis } from './ChartParts'
+import ChartSettings, { useChartType } from './ChartSettings'
 
 const DAY = 86_400_000
 const signed = (v) => `${v >= 0 ? '+' : '−'} ${formatCurrency(Math.abs(v))}`
@@ -52,7 +53,8 @@ function describeUpdate(point, index) {
  * - Valor total: quanto vale (linha cheia) e quanto foi aportado (tracejada).
  */
 export default function InvestmentDetail({ investment }) {
-  const colors = useThemeColors()
+  const colors = useThemeColors('investmentDetail')
+  const type = useChartType('investmentDetail')
   const reduced = useReducedMotion()
   const [view, setView] = useState('gain')
   const points = useMemo(() => investmentTimeline(historyOf(investment)), [investment])
@@ -117,12 +119,15 @@ export default function InvestmentDetail({ investment }) {
         </div>
       </div>
 
-      <div className="segmented" role="group" aria-label="O que mostrar no gráfico">
-        {VIEWS.map((v) => (
-          <button key={v.value} type="button" aria-pressed={view === v.value} onClick={() => setView(v.value)}>
-            {v.label}
-          </button>
-        ))}
+      <div className="flex items-center justify-between gap-2">
+        <div className="segmented" role="group" aria-label="O que mostrar no gráfico">
+          {VIEWS.map((v) => (
+            <button key={v.value} type="button" aria-pressed={view === v.value} onClick={() => setView(v.value)}>
+              {v.label}
+            </button>
+          ))}
+        </div>
+        <ChartSettings id="investmentDetail" />
       </div>
 
       <div className="panel relative">
@@ -170,18 +175,34 @@ export default function InvestmentDetail({ investment }) {
               {!showGain && (
                 <Line dataKey="invested" type="stepAfter" stroke={colors.axis} strokeWidth={1.5} strokeDasharray="5 5" dot={false} activeDot={false} isAnimationActive={false} />
               )}
-              <Area
-                key={view}
-                dataKey={showGain ? 'gain' : 'current'}
-                type="monotone"
-                stroke={lineColor}
-                strokeWidth={2.5}
-                fill="url(#investment-detail-fill)"
-                dot={points.length <= 60 ? { r: 3.5, fill: lineColor, strokeWidth: 0 } : false}
-                activeDot={{ r: 6, fill: lineColor, stroke: colors.panel, strokeWidth: 2 }}
-                isAnimationActive={!reduced}
-                animationDuration={600}
-              />
+              {type === 'bar' ? (
+                <Bar key={view} dataKey={showGain ? 'gain' : 'current'} fill={lineColor} radius={[6, 6, 0, 0]} maxBarSize={28} isAnimationActive={!reduced} animationDuration={600} />
+              ) : type === 'area' ? (
+                <Area
+                  key={view}
+                  dataKey={showGain ? 'gain' : 'current'}
+                  type="monotone"
+                  stroke={lineColor}
+                  strokeWidth={2.5}
+                  fill="url(#investment-detail-fill)"
+                  dot={points.length <= 60 ? { r: 3.5, fill: lineColor, strokeWidth: 0 } : false}
+                  activeDot={{ r: 6, fill: lineColor, stroke: colors.panel, strokeWidth: 2 }}
+                  isAnimationActive={!reduced}
+                  animationDuration={600}
+                />
+              ) : (
+                <Line
+                  key={view + type}
+                  dataKey={showGain ? 'gain' : 'current'}
+                  type="monotone"
+                  stroke={type === 'dots' ? 'transparent' : lineColor}
+                  strokeWidth={2.5}
+                  dot={type === 'dots' || points.length <= 60 ? { r: type === 'dots' ? 5 : 3.5, fill: lineColor, strokeWidth: 0 } : false}
+                  activeDot={{ r: 7, fill: lineColor, stroke: colors.panel, strokeWidth: 2 }}
+                  isAnimationActive={!reduced}
+                  animationDuration={600}
+                />
+              )}
             </ComposedChart>
           </ResponsiveContainer>
         </div>

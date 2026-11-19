@@ -27,9 +27,13 @@
     --panel-solid: rgb(255 255 255);
     --shade: 0 1px 2px rgb(0 0 0 / 0.05), 0 16px 40px -24px rgb(0 0 0 / 0.3);
 
-    --data-in: 21 128 61;
-    --data-out: 225 29 72;
-    --data-inv: 3 105 161;
+    /* Cores padrão dos dados; --data-* pode ser trocada em Aparência. */
+    --data-in-base: 21 128 61;
+    --data-out-base: 225 29 72;
+    --data-inv-base: 3 105 161;
+    --data-in: var(--data-in-base);
+    --data-out: var(--data-out-base);
+    --data-inv: var(--data-inv-base);
     --gain: 22 101 52;
     --loss: 190 18 60;
     --info: 7 89 133;
@@ -51,8 +55,8 @@
     --ink: 255 255 255;
     --muted: rgb(255 255 255 / 0.5);
     --on-accent: 0 0 0;
-    --highlight: 255 208 32;
-    --focus: 255 208 32;
+    --highlight: var(--accent);
+    --focus: var(--accent);
 
     --glass: rgb(0 0 0 / 0.4);
     --glass-nav: rgb(0 0 0 / 0.68);
@@ -63,9 +67,9 @@
     --panel-solid: rgb(14 14 16);
     --shade: none;
 
-    --data-in: 74 222 128;
-    --data-out: 251 113 133;
-    --data-inv: 96 165 250;
+    --data-in-base: 74 222 128;
+    --data-out-base: 251 113 133;
+    --data-inv-base: 96 165 250;
     --gain: 74 222 128;
     --loss: 251 113 133;
     --info: 96 165 250;
@@ -101,12 +105,16 @@
     inset: 0;
     pointer-events: none;
   }
+  /* Com foto de fundo (Aparência), ela fica fosca (--bg-blur) e escurecida (--bg-dim) para o texto continuar legível. */
   body::before {
     z-index: -2;
+    inset: calc(var(--bg-blur, 0px) * -2);
     background-color: rgb(var(--canvas));
-    background-image: var(--vignette), var(--photo, none), var(--backdrop);
+    background-image: var(--vignette), linear-gradient(rgb(var(--canvas) / var(--bg-dim, 0)), rgb(var(--canvas) / var(--bg-dim, 0))), var(--photo, none),
+      var(--backdrop);
     background-size: cover;
     background-position: center;
+    filter: blur(var(--bg-blur, 0px));
   }
   body::after {
     z-index: -1;

@@ -43,3 +43,35 @@ export async function fileToAvatar(file) {
   context.drawImage(image, (image.naturalWidth - side) / 2, (image.naturalHeight - side) / 2, side, side, 0, 0, SIZE, SIZE)
   return canvas.toDataURL('image/jpeg', 0.85)
 }
+
+/**
+ * Converte o arquivo escolhido na foto de fundo (data URL JPEG), sem recortar.
+ * Reduz até caber no limite: o fundo fica fosco, então não precisa de muita resolução.
+ */
+export async function fileToBackground(file, maxLength) {
+  if (!file.type.startsWith('image/')) throw new Error('Escolha um arquivo de imagem (JPG ou PNG).')
+  if (file.size > MAX_FILE_SIZE) throw new Error('A imagem é muito grande. Escolha uma de até 15 MB.')
+
+  const image = await loadImage(await readAsDataURL(file))
+  if (!image.naturalWidth || !image.naturalHeight) throw new Error('Não foi possível usar esta imagem.')
+
+  for (const [side, quality] of [
+    [1600, 0.8],
+    [1280, 0.72],
+    [1024, 0.65],
+    [800, 0.6],
+  ]) {
+    const scale = Math.min(1, side / Math.max(image.naturalWidth, image.naturalHeight))
+    const canvas = document.createElement('canvas')
+    canvas.width = Math.round(image.naturalWidth * scale)
+    canvas.height = Math.round(image.naturalHeight * scale)
+    const context = canvas.getContext('2d')
+    context.fillStyle = '#000'
+    context.fillRect(0, 0, canvas.width, canvas.height)
+    context.imageSmoothingQuality = 'high'
+    context.drawImage(image, 0, 0, canvas.width, canvas.height)
+    const url = canvas.toDataURL('image/jpeg', quality)
+    if (url.length <= maxLength) return url
+  }
+  throw new Error('Não foi possível reduzir esta imagem. Tente outra foto.')
+}

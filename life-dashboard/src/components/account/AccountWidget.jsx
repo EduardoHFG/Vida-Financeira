@@ -1,4 +1,5 @@
 import { Cloud, CloudAlert, CloudCheck, Database, Download, HardDrive, KeyRound, LogOut, Trash2, Upload, UserRound } from 'lucide-react'
+import AppearanceCard from './AppearanceCard'
 import { useRef, useState } from 'react'
 import { downloadBackup, readBackup, restoreBackup } from '../../lib/backup'
 import { clearDeviceData, deleteAccountAndClear, signOutAndClear } from '../../lib/cloudSync'
@@ -277,6 +278,7 @@ export default function AccountWidget() {
     <div className="grid items-start gap-5 sm:gap-6 lg:grid-cols-2">
       <ProfileCard email={user?.email ?? ''} />
       {supabase && user ? <SecurityCard /> : <LocalCard />}
+      <AppearanceCard />
       <DataCard withAccount={Boolean(supabase && user)} />
     </div>
   )
