@@ -2,6 +2,7 @@
 // O botão Voltar do navegador funciona e dá para salvar o link de uma aba.
 import { useSyncExternalStore } from 'react'
 import { NAV_ITEMS } from '../constants'
+import { playTabSound } from './sounds'
 
 const PAGE_IDS = NAV_ITEMS.map((item) => item.id)
 const CHANGE = 'routechange'
@@ -49,6 +50,7 @@ export function navigate(id, anchor) {
     return
   }
   pendingTarget = anchor ?? 'page-title'
+  playTabSound()
   history.pushState(null, '', pathFor(id))
   window.dispatchEvent(new Event(CHANGE))
 }

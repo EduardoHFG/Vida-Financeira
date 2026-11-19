@@ -1,7 +1,8 @@
-import { Bell, CalendarDays, CreditCard, Gauge, Inbox, ListChecks, Send, TriangleAlert, X } from 'lucide-react'
+import { Bell, CalendarDays, CreditCard, Gauge, Inbox, ListChecks, Send, TriangleAlert, Volume2, X } from 'lucide-react'
 import { useState } from 'react'
 import { ALERT_OFFSETS } from '../../constants'
 import { pushAvailable, subscribePush, unsubscribePush } from '../../lib/push'
+import { playAlertSound, playTabSound, setSoundEnabled, useSoundEnabled } from '../../lib/sounds'
 import { useAlertStore } from '../../store/useAlertStore'
 import { useAuthStore } from '../../store/useAuthStore'
 import { notificationsSupported, requestNotificationPermission, showNotification } from '../../utils/notify'
@@ -125,6 +126,37 @@ const Check = ({ checked, onChange, label }) => (
   </label>
 )
 
+/** Sons do site neste aparelho. Ao ligar, toca o som para a pessoa ouvir como é. */
+function SoundSettings() {
+  const alertOn = useSoundEnabled('alert')
+  const tabOn = useSoundEnabled('tab')
+  return (
+    <div className="stat space-y-1">
+      <p className="flex items-center gap-2 text-base font-semibold">
+        <Volume2 size={18} aria-hidden="true" />
+        Sons
+      </p>
+      <Check
+        checked={alertOn}
+        onChange={(on) => {
+          setSoundEnabled('alert', on)
+          if (on) playAlertSound()
+        }}
+        label="Tocar um aviso quando chegar notificação"
+      />
+      <Check
+        checked={tabOn}
+        onChange={(on) => {
+          setSoundEnabled('tab', on)
+          if (on) playTabSound()
+        }}
+        label="Toque baixinho ao trocar de aba"
+      />
+      <p className="text-sm text-ink/75">Valem só neste aparelho e tocam com o site aberto. Com o site fechado, a notificação usa o som do celular.</p>
+    </div>
+  )
+}
+
 /** Avisos ativos e preferências: o que avisar e quando. */
 export default function AlertsWidget({ alerts, onOpen }) {
   const browser = useAlertStore((s) => s.browser)
@@ -205,7 +237,9 @@ export default function AlertsWidget({ alerts, onOpen }) {
           )}
         </div>
 
-        <RuleCard ruleKey="checkin" title="Check-ins pendentes" description="Mostra o que falta para finalizar o dia." hint="Avisar a partir das" offsets={false}>
+        <SoundSettings />
+
+        <RuleCard ruleKey="checkin"title="Check-ins pendentes" description="Mostra o que falta para finalizar o dia." hint="Avisar a partir das" offsets={false}>
           {(rule, update) => <Check checked={rule.onlyHigh} onChange={(onlyHigh) => update({ onlyHigh })} label="Só prioridade alta" />}
         </RuleCard>
         <RuleCard ruleKey="agenda" title="Compromissos da agenda" description="Avisos antes de cada compromisso." hint="Horário do aviso" />

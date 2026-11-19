@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { playAlertSound } from '../lib/sounds'
 import { useAgendaStore } from '../store/useAgendaStore'
 import { useAlertStore } from '../store/useAlertStore'
 import { useBudgetStore } from '../store/useBudgetStore'
@@ -53,11 +54,25 @@ export function useAlerts() {
     [tasks, appointments, payables, receivables, transactions, cards, purchases, payments, budgetLimits, settings, now],
   )
 
+  // Som quando aparece um aviso novo com o site aberto (os que já estavam ao abrir não tocam).
+  const seen = useRef(null)
+  useEffect(() => {
+    const ids = alerts.map((a) => a.id)
+    if (seen.current === null) {
+      seen.current = new Set(ids)
+      return
+    }
+    const added = ids.filter((id) => !seen.current.has(id))
+    ids.forEach((id) => seen.current.add(id))
+    if (added.length) playAlertSound()
+  }, [alerts])
+
   useEffect(() => {
     if (!settings.browser) return
     const fresh = alerts.filter((a) => !settings.notified[a.id])
     if (!fresh.length) return
     settings.markNotified(fresh.map((a) => a.id))
+    playAlertSound()
 
     // Muitos avisos de uma vez viram uma notificação só.
     if (fresh.length > 3) {
