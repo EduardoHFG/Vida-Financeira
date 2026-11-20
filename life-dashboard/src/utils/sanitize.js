@@ -30,7 +30,9 @@ const validTask = (t) =>
   (isValidISODate(t.date) || (t.date == null && isStr(t.createdAt))) &&
   (t.completions == null || isObj(t.completions)) &&
   optStr(t.category) &&
-  optStr(t.priority)
+  optStr(t.priority) &&
+  optStr(t.list) &&
+  optStr(t.details)
 
 const validTransaction = (t) =>
   isStr(t.id) &&
@@ -107,7 +109,8 @@ const validBucket = (b) => isStr(b.id) && isStr(b.name) && isNum(b.percent) && b
 
 // ---- Uma função por store (recebe os dados salvos, devolve só o que é válido) ----
 
-export const sanitizeTasks = (saved) => pickList(saved, 'tasks', validTask)
+const validTaskList = (l) => isStr(l.id) && isStr(l.name) && l.name.length <= 40
+export const sanitizeTasks = (saved) => ({ ...pickList(saved, 'tasks', validTask), ...pickList(saved, 'lists', validTaskList) })
 export const sanitizeFinance = (saved) => pickList(saved, 'transactions', validTransaction)
 export function sanitizeInvestments(saved) {
   const picked = pickList(saved, 'investments', validInvestment)

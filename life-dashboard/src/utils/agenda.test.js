@@ -65,3 +65,14 @@ test('a leitura dos dados aceita os campos novos e descarta valores estranhos', 
   const weekly = { id: 't', type: 'income', amount: 10, category: 'Salário', date: '2026-11-02', recurrence: 'weekly' }
   assert.equal(sanitizeFinance({ transactions: [weekly] }).transactions.length, 1)
 })
+
+test('abas do check-in: tarefas antigas ficam na Geral e a leitura aceita abas e detalhes', async () => {
+  const { taskList } = await import('./habits.js')
+  const { sanitizeTasks } = await import('./sanitize.js')
+  assert.equal(taskList({ id: 'x' }), 'geral')
+  assert.equal(taskList({ id: 'x', list: 'treino' }), 'treino')
+  const task = { id: 't', title: 'Supino', recurrence: 'weekly', days: [1], date: '2026-11-16', list: 'treino', details: '4 x 12 · 20 kg' }
+  const clean = sanitizeTasks({ tasks: [task, { ...task, id: 'u', list: 5 }], lists: [{ id: 'a', name: 'Estudos' }, { id: 'b' }] })
+  assert.deepEqual(clean.tasks.map((t) => t.id), ['t'])
+  assert.deepEqual(clean.lists, [{ id: 'a', name: 'Estudos' }])
+})

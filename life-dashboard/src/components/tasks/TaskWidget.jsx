@@ -1,12 +1,13 @@
 import { AnimatePresence } from 'motion/react'
-import { ChevronLeft, ChevronRight, ListChecks, Plus } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Dumbbell, ListChecks, Pencil, Plus, Trash2 } from 'lucide-react'
 import { useMemo, useState } from 'react'
-import { PRIORITIES, TASK_CATEGORIES, WEEKDAYS } from '../../constants'
+import { CHECKIN_TABS, PRIORITIES, TASK_CATEGORIES, WEEKDAYS } from '../../constants'
 import { removeWithUndo } from '../../lib/undo'
 import { useTaskStore } from '../../store/useTaskStore'
 import { toast } from '../../store/useToastStore'
 import { addDays, formatDateBR, parseISODate, startOfWeek, toISODate } from '../../utils/dates'
-import { getRecurrence, getStreak, isTaskDone, tasksForDay } from '../../utils/habits'
+import { getRecurrence, getStreak, isTaskDone, taskList, tasksForDay } from '../../utils/habits'
+import { isFilled } from '../../utils/validation'
 import ConfirmDialog from '../ui/ConfirmDialog'
 import Modal from '../ui/Modal'
 import TaskForm from './TaskForm'
@@ -55,6 +56,48 @@ function WeekStrip({ tasks, selected, today, onSelect }) {
   )
 }
 
+// Aba aberta: lembrada neste aparelho (só conveniência).
+const TAB_KEY = 'vida-financeira:checkin-aba'
+function readTab() {
+  try {
+    return localStorage.getItem(TAB_KEY) || 'geral'
+  } catch {
+    return 'geral'
+  }
+}
+
+/** Criar ou renomear uma aba do check-in. */
+function TabForm({ initial = '', onSubmit }) {
+  const [name, setName] = useState(initial)
+  const [tried, setTried] = useState(false)
+  const error = isFilled(name) ? null : 'Escreva o nome da aba.'
+  return (
+    <form
+      noValidate
+      className="space-y-3"
+      onSubmit={(e) => {
+        e.preventDefault()
+        setTried(true)
+        if (!error) onSubmit(name.trim())
+      }}
+    >
+      <input
+        className="input"
+        placeholder="Ex.: Estudos, Leitura, Dieta"
+        maxLength={40}
+        value={name}
+        onChange={(e) => setName(e.target.value)}
+        aria-label="Nome da aba"
+        aria-invalid={Boolean(tried && error) || undefined}
+      />
+      {tried && error && <p className="field-error">{error}</p>}
+      <button type="submit" className="btn-primary w-full">
+        {initial ? 'Salvar nome' : 'Criar aba'}
+      </button>
+    </form>
+  )
+}
+
 /**
  * Check-in: tarefas e hábitos de cada dia, com navegação pelos dias anteriores e próximos.
  * Componente "container": conecta a store aos componentes visuais.
@@ -64,6 +107,10 @@ export default function TaskWidget() {
   const addTask = useTaskStore((s) => s.addTask)
   const updateTask = useTaskStore((s) => s.updateTask)
   const toggleTask = useTaskStore((s) => s.toggleTask)
+  const lists = useTaskStore((s) => s.lists)
+  const addList = useTaskStore((s) => s.addList)
+  const renameList = useTaskStore((s) => s.renameList)
+  const deleteList = useTaskStore((s) => s.deleteList)
 
   const today = toISODate(new Date())
 
@@ -74,8 +121,34 @@ export default function TaskWidget() {
   const [editing, setEditing] = useState(null)
   const [creating, setCreating] = useState(false)
   const [confirming, setConfirming] = useState(null)
+  const [tabModal, setTabModal] = useState(null) // null | 'new' | 'rename'
+  const [confirmTab, setConfirmTab] = useState(false)
+  const [savedTab, setSavedTab] = useState(readTab)
 
-  const dayTasks = useMemo(() => tasksForDay(tasks, selected, today), [tasks, selected, today])
+  // Abas: Geral (o check-in de sempre), Treino e as que a pessoa criou.
+  const tabs = [...CHECKIN_TABS, ...lists]
+  const tab = tabs.some((t) => t.id === savedTab) ? savedTab : 'geral'
+  const tabName = tabs.find((t) => t.id === tab).name
+  const workout = tab === 'treino'
+  const custom = lists.some((l) => l.id === tab)
+  const openTab = (id) => {
+    setSavedTab(id)
+    setCategory('all')
+    try {
+      localStorage.setItem(TAB_KEY, id)
+    } catch {
+      // Sem armazenamento: só não lembra a aba.
+    }
+  }
+  const tabTasks = useMemo(() => tasks.filter((t) => taskList(t) === tab), [tasks, tab])
+  /** Quantos itens faltam hoje em cada aba (a bolinha com número). */
+  const leftByTab = useMemo(() => {
+    const left = {}
+    for (const t of tasksForDay(tasks, selected, today)) if (!isTaskDone(t, selected)) left[taskList(t)] = (left[taskList(t)] ?? 0) + 1
+    return left
+  }, [tasks, selected, today])
+
+  const dayTasks = useMemo(() => tasksForDay(tabTasks, selected, today), [tabTasks, selected, today])
 
   const visibleTasks = useMemo(() => {
     return dayTasks
@@ -93,10 +166,11 @@ export default function TaskWidget() {
 
   const pending = dayTasks.filter((t) => !isTaskDone(t, selected))
   const doneCount = dayTasks.length - pending.length
-  const hasClearable = tasks.some((t) => getRecurrence(t) === 'once' && t.completed)
+  const hasClearable = tabTasks.some((t) => getRecurrence(t) === 'once' && t.completed)
   const isToday = selected === today
   const isFuture = selected > today
-  const dayTitle = isToday ? 'Check-in de hoje' : `Check-in de ${formatDateBR(selected)}`
+  const label = workout ? 'Treino' : 'Check-in'
+  const dayTitle = isToday ? `${label} de hoje` : `${label} de ${formatDateBR(selected)}`
   const moveWeek = (delta) => setSelected(toISODate(addDays(parseISODate(selected), delta * 7)))
 
   const remove = (task) =>
@@ -111,16 +185,14 @@ export default function TaskWidget() {
 
   const clearCompleted = () =>
     removeWithUndo('Tarefas concluídas removidas', [
-      { store: useTaskStore, field: 'tasks', match: (t) => getRecurrence(t) === 'once' && t.completed },
+      { store: useTaskStore, field: 'tasks', match: (t) => taskList(t) === tab && getRecurrence(t) === 'once' && t.completed },
     ])
 
   return (
     <section id="checkin" tabIndex={-1} className="card scroll-mt-6 space-y-5 outline-none" aria-labelledby="tasks-title">
       <header className="flex flex-wrap items-center justify-between gap-3">
         <h2 id="tasks-title" className="card-title">
-          <span className="icon-badge">
-            <ListChecks size={20} aria-hidden="true" />
-          </span>
+          <span className="icon-badge">{workout ? <Dumbbell size={20} aria-hidden="true" /> : <ListChecks size={20} aria-hidden="true" />}</span>
           {dayTitle}
         </h2>
         <div className="flex items-center gap-2">
@@ -133,6 +205,35 @@ export default function TaskWidget() {
           </button>
         </div>
       </header>
+
+      {/* Abas do check-in */}
+      <div className="-mx-1 flex items-center gap-2 overflow-x-auto px-1 pb-1" role="group" aria-label="Abas do check-in">
+        {tabs.map((t) => (
+          <button key={t.id} type="button" aria-pressed={tab === t.id} onClick={() => openTab(t.id)} className="chip inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap px-4">
+            {t.id === 'treino' && <Dumbbell size={15} aria-hidden="true" />}
+            {t.name}
+            {leftByTab[t.id] > 0 && (
+              <span className="tabular rounded-full bg-ink/15 px-1.5 text-xs" aria-label={`${leftByTab[t.id]} pendentes`}>
+                {leftByTab[t.id]}
+              </span>
+            )}
+          </button>
+        ))}
+        <button type="button" className="chip inline-flex shrink-0 items-center gap-1 whitespace-nowrap px-3 text-muted" onClick={() => setTabModal('new')}>
+          <Plus size={15} aria-hidden="true" />
+          Nova aba
+        </button>
+        {custom && (
+          <>
+            <button type="button" className="icon-btn h-10 w-10 shrink-0" aria-label={`Renomear a aba ${tabName}`} title="Renomear aba" onClick={() => setTabModal('rename')}>
+              <Pencil size={16} aria-hidden="true" />
+            </button>
+            <button type="button" className="icon-btn h-10 w-10 shrink-0" aria-label={`Excluir a aba ${tabName}`} title="Excluir aba" onClick={() => setConfirmTab(true)}>
+              <Trash2 size={16} aria-hidden="true" />
+            </button>
+          </>
+        )}
+      </div>
 
       <div className="space-y-2">
         <div className="flex items-center justify-between gap-2">
@@ -150,7 +251,7 @@ export default function TaskWidget() {
             <ChevronRight size={18} aria-hidden="true" />
           </button>
         </div>
-        <WeekStrip tasks={tasks} selected={selected} today={today} onSelect={setSelected} />
+        <WeekStrip tasks={tabTasks} selected={selected} today={today} onSelect={setSelected} />
       </div>
 
       {/* O que falta para fechar o dia */}
@@ -177,16 +278,24 @@ export default function TaskWidget() {
           ))}
         </div>
 
-        <select className="input ml-auto w-auto" value={category} onChange={(e) => setCategory(e.target.value)} aria-label="Filtrar por categoria">
-          <option value="all">Todas as categorias</option>
-          {TASK_CATEGORIES.map((c) => (
-            <option key={c}>{c}</option>
-          ))}
-        </select>
+        {tab === 'geral' && (
+          <select className="input ml-auto w-auto" value={category} onChange={(e) => setCategory(e.target.value)} aria-label="Filtrar por categoria">
+            <option value="all">Todas as categorias</option>
+            {TASK_CATEGORIES.map((c) => (
+              <option key={c}>{c}</option>
+            ))}
+          </select>
+        )}
       </div>
 
       {visibleTasks.length === 0 ? (
-        <p className="empty">{dayTasks.length === 0 ? 'Nada para esse dia. Toque em Novo para criar uma tarefa ou um hábito.' : 'Nada nesse filtro.'}</p>
+        <p className="empty">
+          {dayTasks.length > 0
+            ? 'Nada nesse filtro.'
+            : workout
+              ? 'Nenhum exercício para esse dia. Toque em Novo para montar seu treino (ex.: Supino reto, 4 x 12 · 20 kg).'
+              : 'Nada para esse dia. Toque em Novo para criar uma tarefa ou um hábito.'}
+        </p>
       ) : (
         <ul className="-mx-1 space-y-1">
           <AnimatePresence initial={false}>
@@ -214,13 +323,14 @@ export default function TaskWidget() {
       )}
 
       {creating && (
-        <Modal title="Novo check-in" onClose={() => setCreating(false)} wide>
+        <Modal title={workout ? 'Novo exercício' : tab === 'geral' ? 'Novo check-in' : `Novo em ${tabName}`} onClose={() => setCreating(false)} wide>
           <TaskForm
             defaultDate={selected}
+            workout={workout}
             onSubmit={(data) => {
-              addTask(data)
+              addTask({ ...data, list: tab })
               setCreating(false)
-              toast(data.recurrence === 'once' ? 'Tarefa adicionada' : 'Hábito criado')
+              toast(workout ? 'Exercício adicionado' : data.recurrence === 'once' ? 'Tarefa adicionada' : 'Hábito criado')
             }}
           />
         </Modal>
@@ -230,6 +340,7 @@ export default function TaskWidget() {
         <Modal title="Editar check-in" onClose={() => setEditing(null)} wide>
           <TaskForm
             initial={editing}
+            workout={taskList(editing) === 'treino'}
             onSubmit={(data) => {
               updateTask(editing.id, data)
               setEditing(null)
@@ -237,6 +348,39 @@ export default function TaskWidget() {
             }}
           />
         </Modal>
+      )}
+
+      {tabModal && (
+        <Modal title={tabModal === 'new' ? 'Nova aba no check-in' : 'Renomear aba'} onClose={() => setTabModal(null)}>
+          <TabForm
+            initial={tabModal === 'rename' ? tabName : ''}
+            onSubmit={(name) => {
+              if (tabModal === 'new') openTab(addList(name))
+              else renameList(tab, name)
+              setTabModal(null)
+              toast(tabModal === 'new' ? 'Aba criada' : 'Nome salvo')
+            }}
+          />
+        </Modal>
+      )}
+
+      {confirmTab && (
+        <ConfirmDialog
+          title={`Excluir a aba "${tabName}"?`}
+          message={tabTasks.length ? `Os ${tabTasks.length} itens dessa aba também serão apagados, com o histórico.` : 'A aba está vazia.'}
+          actions={[
+            {
+              label: 'Excluir aba',
+              tone: 'danger',
+              onClick: () => {
+                deleteList(tab)
+                openTab('geral')
+                toast('Aba excluída')
+              },
+            },
+          ]}
+          onClose={() => setConfirmTab(false)}
+        />
       )}
 
       {confirming && (

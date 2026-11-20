@@ -25,7 +25,7 @@ import { supabase } from './supabase'
  * A mesma lista é usada para baixar e restaurar os dados (lib/backup.js).
  */
 export const DOCS = [
-  { key: 'tasks', store: useTaskStore, fields: ['tasks'], sanitize: sanitizeTasks },
+  { key: 'tasks', store: useTaskStore, fields: ['tasks', 'lists'], sanitize: sanitizeTasks },
   { key: 'finance', store: useFinanceStore, fields: ['transactions'], sanitize: sanitizeFinance },
   { key: 'investments', store: useInvestmentStore, fields: ['investments'], sanitize: sanitizeInvestments },
   { key: 'receivables', store: useReceivableStore, fields: ['items'], sanitize: sanitizeBills },

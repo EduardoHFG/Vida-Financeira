@@ -15,7 +15,10 @@ import { getRecurrence } from '../utils/habits'
  *   days: number[],                       // dias da semana (hábito semanal)
  *   completed: boolean, completedOn,      // tarefa de "uma vez"
  *   completions: { 'YYYY-MM-DD': true }   // hábito: um check por dia
+ *   list?: 'treino' | id de aba criada    // aba do check-in; sem o campo = Geral
+ *   details?: string                      // ex.: "4 x 12 · 20 kg" num exercício
  * }
+ * lists: [{ id, name }]                   // abas criadas pela pessoa (Geral e Treino são fixas)
  *
  * Princípio: a store guarda apenas os DADOS e as AÇÕES que os alteram.
  * Filtros e "o que aparece em cada dia" são estado derivado e ficam nos componentes.
@@ -24,9 +27,10 @@ export const useTaskStore = create(
   persist(
     (set) => ({
       tasks: [],
+      lists: [],
 
       /** Adiciona uma nova tarefa/hábito no topo da lista. */
-      addTask: ({ title, category, priority, recurrence = 'once', days = [], date }) =>
+      addTask: ({ title, category, priority, recurrence = 'once', days = [], date, list, details = '' }) =>
         set((state) => ({
           tasks: [
             {
@@ -41,17 +45,21 @@ export const useTaskStore = create(
               completedOn: null,
               completions: {},
               createdAt: new Date().toISOString(),
+              ...(list && list !== 'geral' ? { list } : {}),
+              ...(details.trim() ? { details: details.trim() } : {}),
             },
             ...state.tasks,
           ],
         })),
 
       /** Edita os dados da tarefa, mantendo o histórico de check-ins. */
-      updateTask: (id, { title, category, priority, recurrence, days, date }) =>
+      updateTask: (id, { title, category, priority, recurrence, days, date, details = '' }) =>
         set((state) => ({
-          tasks: state.tasks.map((t) =>
-            t.id === id ? { ...t, title: title.trim(), category, priority, recurrence, days, date } : t,
-          ),
+          tasks: state.tasks.map((t) => {
+            if (t.id !== id) return t
+            const { details: _old, ...rest } = t
+            return { ...rest, title: title.trim(), category, priority, recurrence, days, date, ...(details.trim() ? { details: details.trim() } : {}) }
+          }),
         })),
 
       /**
@@ -72,6 +80,19 @@ export const useTaskStore = create(
             return { ...task, completions }
           }),
         })),
+
+      /** Cria uma aba no check-in e devolve o id dela. */
+      addList: (name) => {
+        const id = crypto.randomUUID()
+        set((state) => ({ lists: [...state.lists, { id, name: name.trim() }] }))
+        return id
+      },
+
+      renameList: (id, name) => set((state) => ({ lists: state.lists.map((l) => (l.id === id ? { ...l, name: name.trim() } : l)) })),
+
+      /** Apaga a aba e tudo o que estava nela. */
+      deleteList: (id) =>
+        set((state) => ({ lists: state.lists.filter((l) => l.id !== id), tasks: state.tasks.filter((t) => t.list !== id) })),
 
       /** Remove uma tarefa pelo id. */
       deleteTask: (id) => set((state) => ({ tasks: state.tasks.filter((t) => t.id !== id) })),

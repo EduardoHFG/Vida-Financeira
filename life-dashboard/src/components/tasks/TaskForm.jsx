@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react'
 import { PRIORITIES, TASK_CATEGORIES, TASK_RECURRENCES, WEEKDAYS } from '../../constants'
+import { parseISODate } from '../../utils/dates'
 import { getRecurrence, getStartISO } from '../../utils/habits'
 import { LIMITS, isFilled, isValidISODate } from '../../utils/validation'
 
@@ -8,16 +9,18 @@ import { LIMITS, isFilled, isValidISODate } from '../../utils/validation'
  * Enter envia; os erros aparecem embaixo de cada campo depois da primeira tentativa.
  *
  * Props:
- * - onSubmit:    chamada com { title, category, priority, recurrence, days, date }
+ * - onSubmit:    chamada com { title, category, priority, recurrence, days, date, details }
  * - initial:     tarefa a editar (opcional)
  * - defaultDate: dia sugerido ao criar
+ * - workout:     aba Treino (textos de exercício; ao criar, já vem repetindo no dia da semana aberto)
  */
-export default function TaskForm({ onSubmit, initial, defaultDate }) {
+export default function TaskForm({ onSubmit, initial, defaultDate, workout = false }) {
   const [title, setTitle] = useState(initial?.title ?? '')
-  const [category, setCategory] = useState(initial?.category ?? TASK_CATEGORIES[0])
+  const [category, setCategory] = useState(initial?.category ?? (workout ? 'Saúde' : TASK_CATEGORIES[0]))
   const [priority, setPriority] = useState(initial?.priority ?? 'medium')
-  const [recurrence, setRecurrence] = useState(initial ? getRecurrence(initial) : 'once')
-  const [days, setDays] = useState(initial?.days ?? [])
+  const [recurrence, setRecurrence] = useState(initial ? getRecurrence(initial) : workout ? 'weekly' : 'once')
+  const [days, setDays] = useState(initial?.days ?? (workout && defaultDate ? [parseISODate(defaultDate).getDay()] : []))
+  const [details, setDetails] = useState(initial?.details ?? '')
   const [customDate, setCustomDate] = useState(initial ? getStartISO(initial) : null)
   const [tried, setTried] = useState(false)
   const titleRef = useRef(null)
@@ -45,9 +48,10 @@ export default function TaskForm({ onSubmit, initial, defaultDate }) {
       if (errors.title) titleRef.current?.focus()
       return
     }
-    onSubmit({ title: title.trim(), category, priority, recurrence, days: needsDays ? days : [], date })
+    onSubmit({ title: title.trim(), category, priority, recurrence, days: needsDays ? days : [], date, details: details.trim() })
     if (!initial) {
-      setTitle('') // mantém categoria/prioridade/repetição para agilizar o próximo cadastro
+      setTitle('')
+      setDetails('') // mantém categoria/prioridade/repetição para agilizar o próximo cadastro
       setCustomDate(null)
       setTried(false)
       titleRef.current?.focus()
@@ -61,7 +65,7 @@ export default function TaskForm({ onSubmit, initial, defaultDate }) {
           ref={titleRef}
           id={`${prefix}-title`}
           className="input"
-          placeholder="Tarefa ou hábito (ex.: Beber 2L de água)"
+          placeholder={workout ? 'Exercício (ex.: Supino reto)' : 'Tarefa ou hábito (ex.: Beber 2L de água)'}
           value={title}
           maxLength={LIMITS.title}
           onChange={(e) => setTitle(e.target.value)}
@@ -75,6 +79,16 @@ export default function TaskForm({ onSubmit, initial, defaultDate }) {
           </p>
         )}
       </div>
+
+      <input
+        id={`${prefix}-details`}
+        className="input"
+        placeholder={workout ? 'Séries, repetições e carga (ex.: 4 x 12 · 20 kg)' : 'Detalhes (opcional)'}
+        value={details}
+        maxLength={LIMITS.text}
+        onChange={(e) => setDetails(e.target.value)}
+        aria-label="Detalhes (opcional)"
+      />
 
       <div className="grid gap-2 sm:grid-cols-3">
         <select className="input" value={category} onChange={(e) => setCategory(e.target.value)} aria-label="Categoria">

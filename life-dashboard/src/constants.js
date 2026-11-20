@@ -11,6 +11,12 @@ export const PRIORITIES = [
 /** Categorias de tarefa. */
 export const TASK_CATEGORIES = ['Pessoal', 'Trabalho', 'Estudos', 'Saúde', 'Casa']
 
+/** Abas fixas do check-in. As que a pessoa cria ficam na store (useTaskStore.lists). */
+export const CHECKIN_TABS = [
+  { id: 'geral', name: 'Geral' },
+  { id: 'treino', name: 'Treino' },
+]
+
 /** Categorias de transação, separadas por tipo. */
 export const FINANCE_CATEGORIES = {
   income: ['Salário', 'Freelance', 'Venda', 'Aluguel', 'Reembolso', 'Empréstimo', 'Investimentos', 'Outros'],

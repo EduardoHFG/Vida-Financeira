@@ -5,6 +5,7 @@ import { addDays, parseISODate, toISODate } from './dates.js'
 //
 // Modelo de uma tarefa:
 // - recurrence:  'once' | 'daily' | 'weekly'  (tarefas antigas sem o campo = 'once')
+// - list:        aba do check-in ('treino' ou uma aba criada); sem o campo = 'geral'
 // - date:        dia da tarefa, ou início do hábito (tarefas antigas: dia de criação)
 // - days:        [0..6] dias da semana (só para 'weekly')
 // - completed / completedOn: usados pelas tarefas de "uma vez"
@@ -74,3 +75,6 @@ export function getStreak(task, todayISO) {
   }
   return streak
 }
+
+/** Aba do check-in em que a tarefa fica (as antigas, sem o campo, ficam na Geral). */
+export const taskList = (task) => task.list || 'geral'

@@ -31,6 +31,7 @@ export default function TaskItem({ task, day, done, locked, streak, onToggle, on
         <span className="strike text-base font-medium" data-done={done}>
           {task.title}
         </span>
+        {task.details && <p className="mt-0.5 text-sm font-medium text-ink/75">{task.details}</p>}
         {isHabit && (
           <p className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-sm text-muted">
             <span className="inline-flex items-center gap-1">
