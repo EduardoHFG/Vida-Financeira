@@ -1,4 +1,5 @@
 import { APPOINTMENT_REPEATS, DEFAULT_ALERT_SETTINGS } from '../constants.js'
+import { isGoogleIcsUrl } from './ics.js'
 import { MAX_HISTORY } from './investments.js'
 import { isValidISODate, isValidTime } from './validation.js'
 
@@ -117,7 +118,12 @@ export function sanitizeInvestments(saved) {
   return picked.investments ? { investments: picked.investments.map(cleanHistory) } : picked
 }
 export const sanitizeBills = (saved) => pickList(saved, 'items', validBill)
-export const sanitizeAgenda = (saved) => pickList(saved, 'appointments', validAppointment)
+export function sanitizeAgenda(saved) {
+  const out = pickList(saved, 'appointments', validAppointment)
+  if (saved.googleIcs === '' || isGoogleIcsUrl(saved.googleIcs)) out.googleIcs = saved.googleIcs
+  if (saved.feedToken === '' || (isStr(saved.feedToken) && /^[0-9a-f]{40,64}$/.test(saved.feedToken))) out.feedToken = saved.feedToken
+  return out
+}
 export const sanitizeBenefits = (saved) => ({ ...pickList(saved, 'benefits', validBenefit), ...pickList(saved, 'entries', validEntry) })
 export const sanitizePlan = (saved) => pickList(saved, 'buckets', validBucket)
 export const sanitizeCards = (saved) => ({ ...pickList(saved, 'cards', validCard), ...pickList(saved, 'purchases', validPurchase), ...pickList(saved, 'payments', validPayment) })

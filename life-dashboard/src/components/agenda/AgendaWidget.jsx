@@ -2,6 +2,7 @@ import { AnimatePresence, m } from 'motion/react'
 import { BellOff, CalendarDays, MapPin, Pencil, Plus, Repeat, Trash2 } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { WEEKDAYS } from '../../constants'
+import { useGoogleEvents } from '../../hooks/useGoogleEvents'
 import { removeWithUndo } from '../../lib/undo'
 import { useAgendaStore } from '../../store/useAgendaStore'
 import { toast } from '../../store/useToastStore'
@@ -12,6 +13,7 @@ import Modal from '../ui/Modal'
 import MonthNav from '../ui/MonthNav'
 import { itemMotion } from '../ui/motion'
 import AppointmentForm from './AppointmentForm'
+import GoogleCalendarCard from './GoogleCalendarCard'
 
 const byDateTime = (a, b) => `${a.date}${a.time ?? ''}`.localeCompare(`${b.date}${b.time ?? ''}`)
 
@@ -41,6 +43,7 @@ function AppointmentRow({ item, onToggle, onEdit, onDelete, showDate = false }) 
       <div className="min-w-0 flex-1">
         <p className={`flex items-center gap-1.5 text-base font-semibold ${item.done ? 'text-muted line-through' : ''}`}>
           {item.title}
+          {item.google && <span className="badge tile px-2 py-0.5 text-xs font-semibold text-ink/75 no-underline">Google</span>}
           {item.alert === false && (
             <>
               <BellOff size={14} className="text-muted" aria-hidden="true" />
@@ -83,19 +86,24 @@ function AppointmentRow({ item, onToggle, onEdit, onDelete, showDate = false }) 
 export function UpcomingAppointments({ onOpen }) {
   const appointments = useAgendaStore((s) => s.appointments)
   const toggleDone = useAgendaStore((s) => s.toggleDone)
+  const google = useGoogleEvents().events
   const today = toISODate(new Date())
   // Um item por compromisso: a próxima vez que ele acontece (os que se repetem não enchem a lista).
+  // Os eventos do Google Agenda entram junto, já separados por dia.
   const next = useMemo(
     () =>
-      appointments
-        .map((a) => {
-          const date = nextOccurrence(a, today)
-          return date && { ...a, date, done: false }
-        })
-        .filter(Boolean)
+      [
+        ...appointments
+          .map((a) => {
+            const date = nextOccurrence(a, today)
+            return date && { ...a, date, done: false }
+          })
+          .filter(Boolean),
+        ...google.filter((e) => e.date >= today).map((e) => ({ ...e, google: true })),
+      ]
         .sort(byDateTime)
         .slice(0, 4),
-    [appointments, today],
+    [appointments, google, today],
   )
 
   return (
@@ -114,7 +122,7 @@ export function UpcomingAppointments({ onOpen }) {
         <ul className="-mx-2">
           <AnimatePresence initial={false}>
             {next.map((a) => (
-              <AppointmentRow key={a.id} item={a} showDate onToggle={(item) => toggleDone(item.id, item.date)} />
+              <AppointmentRow key={a.id} item={a} showDate onToggle={a.google ? undefined : (item) => toggleDone(item.id, item.date)} />
             ))}
           </AnimatePresence>
         </ul>
@@ -129,6 +137,7 @@ export function UpcomingAppointments({ onOpen }) {
 /** Agenda completa: calendário do mês e compromissos do dia escolhido. */
 export default function AgendaWidget() {
   const { appointments, addAppointment, updateAppointment, toggleDone } = useAgendaStore()
+  const google = useGoogleEvents().events
   const today = toISODate(new Date())
   const [month, setMonth] = useState(() => startOfMonth(new Date()))
   const [selected, setSelected] = useState(today)
@@ -140,9 +149,10 @@ export default function AgendaWidget() {
   const to = selected > days.at(-1) ? selected : days.at(-1)
   const byDay = useMemo(() => {
     const map = {}
-    for (const a of expandAppointments(appointments, from, to).sort(byDateTime)) (map[a.date] ??= []).push(a)
+    const googleInRange = google.filter((e) => e.date >= from && e.date <= to).map((e) => ({ ...e, google: true }))
+    for (const a of [...expandAppointments(appointments, from, to), ...googleInRange].sort(byDateTime)) (map[a.date] ??= []).push(a)
     return map
-  }, [appointments, from, to])
+  }, [appointments, google, from, to])
 
   const monthPrefix = toISODate(month).slice(0, 7)
   const dayItems = byDay[selected] ?? []
@@ -197,7 +207,7 @@ export default function AgendaWidget() {
               >
                 <span className={`tabular grid h-7 w-7 place-items-center rounded-full text-sm font-semibold ${iso === today ? 'bg-ink text-canvas' : ''}`}>{parseISODate(iso).getDate()}</span>
                 {items.slice(0, 2).map((a) => (
-                  <span key={a.id} className={`hidden w-full truncate rounded-md bg-ink/10 px-1 text-[11px] font-medium sm:block ${a.done ? 'text-muted line-through' : ''}`}>
+                  <span key={a.id} className={`hidden w-full truncate rounded-md px-1 text-[11px] font-medium sm:block ${a.google ? 'border border-dashed border-ink/30' : 'bg-ink/10'} ${a.done ? 'text-muted line-through' : ''}`}>
                     {a.title}
                   </span>
                 ))}
@@ -230,15 +240,17 @@ export default function AgendaWidget() {
                 <AppointmentRow
                   key={a.id}
                   item={a}
-                  onToggle={(item) => toggleDone(item.id, item.date)}
-                  onEdit={(item) => setModal({ item: { ...item, date: item.seriesDate } })}
-                  onDelete={remove}
+                  onToggle={a.google ? undefined : (item) => toggleDone(item.id, item.date)}
+                  onEdit={a.google ? undefined : (item) => setModal({ item: { ...item, date: item.seriesDate } })}
+                  onDelete={a.google ? undefined : remove}
                 />
               ))}
             </AnimatePresence>
           </ul>
         )}
       </section>
+
+      <GoogleCalendarCard />
 
       {modal && (
         <Modal title={modal.item ? 'Editar compromisso' : 'Novo compromisso'} onClose={close}>

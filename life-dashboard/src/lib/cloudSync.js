@@ -30,7 +30,7 @@ export const DOCS = [
   { key: 'investments', store: useInvestmentStore, fields: ['investments'], sanitize: sanitizeInvestments },
   { key: 'receivables', store: useReceivableStore, fields: ['items'], sanitize: sanitizeBills },
   { key: 'payables', store: usePayableStore, fields: ['items'], sanitize: sanitizeBills },
-  { key: 'agenda', store: useAgendaStore, fields: ['appointments'], sanitize: sanitizeAgenda },
+  { key: 'agenda', store: useAgendaStore, fields: ['appointments', 'googleIcs', 'feedToken'], sanitize: sanitizeAgenda },
   { key: 'benefits', store: useBenefitStore, fields: ['benefits', 'entries'], sanitize: sanitizeBenefits },
   { key: 'cards', store: useCardStore, fields: ['cards', 'purchases', 'payments'], sanitize: sanitizeCards },
   { key: 'goals', store: useGoalStore, fields: ['goals'], sanitize: sanitizeGoals },
