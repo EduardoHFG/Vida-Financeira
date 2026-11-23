@@ -1,5 +1,5 @@
-import { AnimatePresence } from 'motion/react'
-import { Inbox, Plus, Send } from 'lucide-react'
+import { AnimatePresence, m } from 'motion/react'
+import { ChevronDown, Inbox, Plus, Send } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { BILL_CONFIG, FINANCE_CATEGORIES } from '../../constants'
 import { removeWithUndo } from '../../lib/undo'
@@ -7,10 +7,11 @@ import { useFinanceStore } from '../../store/useFinanceStore'
 import { usePayableStore } from '../../store/usePayableStore'
 import { useReceivableStore } from '../../store/useReceivableStore'
 import { toast } from '../../store/useToastStore'
-import { filterBills, summarizeBills } from '../../utils/bills'
+import { filterBills, groupBillsByPerson, summarizeBills } from '../../utils/bills'
 import { toISODate } from '../../utils/dates'
 import { formatCurrency } from '../../utils/finance'
 import ConfirmDialog from '../ui/ConfirmDialog'
+import { itemMotion } from '../ui/motion'
 import Modal from '../ui/Modal'
 import BillForm from './BillForm'
 import BillItem from './BillItem'
@@ -21,6 +22,52 @@ const ICONS = { receivable: Inbox, payable: Send }
 /** Texto do lançamento criado nas Finanças. */
 const transactionText = (item) =>
   `${item.from}${item.description ? ` – ${item.description}` : ''}${item.total > 1 ? ` (${item.occurrence}/${item.total})` : ''}`
+
+/**
+ * Uma pessoa/empresa com várias contas: o nome aparece uma vez, com o total que falta.
+ * A seta abre a lista de todas as contas (parcelas) dela.
+ */
+function PersonGroup({ group, config, open, onToggle, children }) {
+  const initials = group.name
+    .split(/s+/)
+    .slice(0, 2)
+    .map((w) => w[0]?.toUpperCase())
+    .join('')
+  const allDone = group.pending === 0
+  const listId = `bills-${config.section}-${group.key.replace(/[^a-z0-9]+/g, '-')}`
+  const summary = [
+    `${group.items.length} ${group.items.length === 1 ? 'conta' : 'contas'}`,
+    group.overdue > 0 ? `${group.overdue} ${group.overdue === 1 ? 'atrasada' : 'atrasadas'}` : null,
+    group.done > 0 && !allDone ? `${config.doneLabel.toLowerCase()} ${formatCurrency(group.done)}` : null,
+  ]
+    .filter(Boolean)
+    .join(' · ')
+
+  return (
+    <m.li {...itemMotion} className="list-row px-0 py-1">
+      <button type="button" className="flex w-full items-center gap-3 rounded-2xl px-2 py-2 text-left transition duration-200 ease-soft hover:bg-ink/[.05]" aria-expanded={open} aria-controls={listId} onClick={onToggle}>
+        <span className="relative hidden shrink-0 sm:block" aria-hidden="true">
+          <span className="grid h-11 w-11 place-items-center rounded-2xl bg-ink/10 text-sm font-bold text-ink/75">{initials || '?'}</span>
+          {group.overdue > 0 && <span className="absolute -bottom-0.5 -right-0.5 h-3.5 w-3.5 rounded-full bg-data-out ring-2 ring-canvas" />}
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block truncate text-base font-semibold">{group.name}</span>
+          <span className={`block truncate text-sm ${group.overdue > 0 ? 'font-medium text-loss' : 'text-muted'}`}>{summary}</span>
+        </span>
+        <span className="shrink-0 text-right">
+          <span className="tabular block whitespace-nowrap text-base font-semibold">{formatCurrency(allDone ? group.done : group.pending)}</span>
+          <span className="block text-xs text-muted">{allDone ? config.doneLabel.toLowerCase() : config.pendingLabel.toLowerCase()}</span>
+        </span>
+        <ChevronDown size={20} className={`shrink-0 text-muted transition-transform duration-200 ${open ? 'rotate-180' : ''}`} aria-hidden="true" />
+      </button>
+      {open && (
+        <ul id={listId} className="mb-2 ml-2 border-l-2 border-ink/10 pl-2 sm:ml-7">
+          {children}
+        </ul>
+      )}
+    </m.li>
+  )
+}
 
 /**
  * Contas a receber ou a pagar (`kind`).
@@ -45,10 +92,20 @@ export default function BillWidget({ kind }) {
   const [filter, setFilter] = useState('pending')
   const [modal, setModal] = useState(null) // null | { item? }
   const [confirming, setConfirming] = useState(null)
+  const [openGroups, setOpenGroups] = useState(() => new Set())
 
   const today = toISODate(new Date())
   const summary = useMemo(() => summarizeBills(items, today), [items, today])
   const visible = useMemo(() => filterBills(items, filter, today), [items, filter, today])
+  // Um nome por pessoa: quem tem várias contas vira um grupo que abre na seta.
+  const groups = useMemo(() => groupBillsByPerson(visible, today), [visible, today])
+  const toggleGroup = (key) =>
+    setOpenGroups((current) => {
+      const next = new Set(current)
+      if (next.has(key)) next.delete(key)
+      else next.add(key)
+      return next
+    })
 
   const transactionCategory = (item) => (FINANCE_CATEGORIES[config.transactionType].includes(item.category) ? item.category : 'Outros')
 
@@ -177,9 +234,17 @@ export default function BillWidget({ kind }) {
       ) : (
         <ul className="-mx-2">
           <AnimatePresence initial={false}>
-            {visible.map((item) => (
-              <BillItem key={item.id} item={item} config={config} onDone={handleDone} onUndo={handleUndo} onEdit={(bill) => setModal({ item: bill })} onDelete={requestDelete} />
-            ))}
+            {groups.map((group) => {
+              const row = (item, compact) => (
+                <BillItem key={item.id} item={item} config={config} compact={compact} onDone={handleDone} onUndo={handleUndo} onEdit={(bill) => setModal({ item: bill })} onDelete={requestDelete} />
+              )
+              if (group.items.length === 1) return row(group.items[0], false)
+              return (
+                <PersonGroup key={`g:${group.key}`} group={group} config={config} open={openGroups.has(group.key)} onToggle={() => toggleGroup(group.key)}>
+                  {group.items.map((item) => row(item, true))}
+                </PersonGroup>
+              )
+            })}
           </AnimatePresence>
         </ul>
       )}

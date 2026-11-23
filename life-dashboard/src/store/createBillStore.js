@@ -21,8 +21,11 @@ export const createBillStore = (storageKey) =>
       (set) => ({
         items: [],
 
-        /** Cria uma conta. Parcelado/mensal gera várias linhas, uma por mês. */
-        addBill: ({ from, description, amount, category, method, dueDate, recurrence = 'once', installments = 1 }) =>
+        /**
+         * Cria uma conta. Parcelado/mensal gera várias linhas, uma por mês.
+         * `amounts` (opcional): o valor de cada parcela, quando o total foi dividido (ex.: 833,34 + 833,33 + 833,33).
+         */
+        addBill: ({ from, description, amount, amounts, category, method, dueDate, recurrence = 'once', installments = 1 }) =>
           set((state) => {
             const total = recurrence === 'installments' ? Number(installments) : recurrence === 'monthly' ? 12 : 1
             const group = total > 1 ? crypto.randomUUID() : null
@@ -31,7 +34,7 @@ export const createBillStore = (storageKey) =>
               id: crypto.randomUUID(),
               from: from.trim(),
               description: description.trim(),
-              amount: Math.abs(Number(amount)),
+              amount: Math.abs(Number(amounts?.[i] ?? amount)),
               category,
               method,
               dueDate: toISODate(addMonths(start, i)),

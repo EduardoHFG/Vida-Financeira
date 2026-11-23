@@ -107,3 +107,26 @@ test('avisos: fatura vencendo e limite perto do fim (as mesmas regras do servido
     ],
   )
 })
+
+test('a receber/a pagar parcelado pelo total: 2500 em 3x fecha certinho', () => {
+  const parts = splitInstallments(2500, 3)
+  assert.deepEqual(parts, [833.34, 833.33, 833.33])
+  assert.equal(Math.round(parts.reduce((s, p) => s + p, 0) * 100), 250000)
+  assert.deepEqual(splitInstallments(2500, 4), [625, 625, 625, 625])
+})
+
+test('a receber/a pagar: um grupo por pessoa, com o total que falta', async () => {
+  const { groupBillsByPerson } = await import('./bills.js')
+  const bill = (from, amount, dueDate, status = 'pending') => ({ id: from + dueDate, from, amount, dueDate, status, doneAt: status === 'done' ? dueDate : null })
+  const groups = groupBillsByPerson(
+    [bill('João', 833.34, '2026-11-01'), bill('Maria', 100, '2026-11-20'), bill(' joão ', 833.33, '2026-12-01'), bill('João', 833.33, '2026-10-01', 'done')],
+    '2026-11-22',
+  )
+  assert.deepEqual(
+    groups.map((g) => [g.name, g.items.length, g.pending, g.done, g.overdue]),
+    [
+      ['João', 3, 1666.67, 833.33, 1],
+      ['Maria', 1, 100, 0, 1],
+    ],
+  )
+})

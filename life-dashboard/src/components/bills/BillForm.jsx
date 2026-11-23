@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { BILL_METHODS, BILL_RECURRENCES } from '../../constants'
 import { toISODate } from '../../utils/dates'
+import { splitInstallments } from '../../utils/cards'
 import { formatCurrency } from '../../utils/finance'
 import { LIMITS, isFilled, isValidAmount, isValidISODate, isValidInstallments } from '../../utils/validation'
 import QuickAmounts from '../finance/QuickAmounts'
@@ -12,7 +13,8 @@ import MoneyInput from '../ui/MoneyInput'
  * Props:
  * - config:   textos e categorias (BILL_CONFIG)
  * - initial:  conta a editar (opcional). Ao editar, a mudança vale só para essa parcela.
- * - onSubmit: chamada com { from, description, amount, category, method, dueDate, recurrence, installments }
+ * - onSubmit: chamada com { from, description, amount, amounts?, category, method, dueDate, recurrence, installments }
+ *   (no parcelado pelo valor total, `amounts` traz o valor de cada parcela)
  */
 export default function BillForm({ config, initial, onSubmit }) {
   const [from, setFrom] = useState(initial?.from ?? '')
@@ -23,23 +25,39 @@ export default function BillForm({ config, initial, onSubmit }) {
   const [dueDate, setDueDate] = useState(initial?.dueDate ?? toISODate(new Date()))
   const [recurrence, setRecurrence] = useState('once')
   const [installments, setInstallments] = useState(2)
+  // Parcelado: a pessoa digita o valor total (padrão) ou o valor de cada parcela.
+  const [amountMode, setAmountMode] = useState('total')
   const [tried, setTried] = useState(false)
 
   const value = Number(amount)
   const count = recurrence === 'installments' ? Number(installments) : recurrence === 'monthly' ? 12 : 1
+  const byTotal = recurrence === 'installments' && amountMode === 'total'
   const errors = {
     from: isFilled(from) ? null : 'Diga para quem ou de quem é.',
     amount: isValidAmount(amount) ? null : 'Digite um valor maior que zero.',
     dueDate: isValidISODate(dueDate) ? null : 'Escolha uma data válida.',
     installments: recurrence !== 'installments' || isValidInstallments(installments) ? null : 'Use de 2 a 120 parcelas.',
   }
+  if (!errors.amount && !errors.installments && byTotal && value < count * 0.01) errors.amount = 'O valor total é pequeno demais para tantas parcelas.'
+  // Divide o total sem perder centavos: a diferença fica na 1ª parcela.
+  const parts = byTotal && !errors.amount && !errors.installments ? splitInstallments(value, count) : null
   const show = (field) => (tried ? errors[field] : null)
 
   const handleSubmit = (event) => {
     event.preventDefault()
     setTried(true)
     if (Object.values(errors).some(Boolean)) return
-    onSubmit({ from: from.trim(), description: description.trim(), amount: value, category, method, dueDate, recurrence, installments: Number(installments) })
+    onSubmit({
+      from: from.trim(),
+      description: description.trim(),
+      amount: parts ? parts[0] : value,
+      ...(parts ? { amounts: parts } : {}),
+      category,
+      method,
+      dueDate,
+      recurrence,
+      installments: Number(installments),
+    })
   }
 
   return (
@@ -57,7 +75,7 @@ export default function BillForm({ config, initial, onSubmit }) {
       </div>
 
       <div>
-        <label className="label" htmlFor="bill-amount">{recurrence === 'once' ? 'Valor' : 'Valor de cada parcela'}</label>
+        <label className="label" htmlFor="bill-amount">{recurrence === 'once' ? 'Valor' : byTotal ? 'Valor total' : recurrence === 'monthly' ? 'Valor de cada mês' : 'Valor de cada parcela'}</label>
         <MoneyInput id="bill-amount" value={amount} onChange={setAmount} invalid={Boolean(show('amount'))} />
         {show('amount') && <p className="field-error">{show('amount')}</p>}
         <div className="mt-2">
@@ -105,6 +123,19 @@ export default function BillForm({ config, initial, onSubmit }) {
             </div>
           </div>
           {recurrence === 'installments' && (
+            <div>
+              <span className="label">O valor digitado é</span>
+              <div className="segmented" role="group" aria-label="O valor digitado é">
+                <button type="button" aria-pressed={amountMode === 'total'} onClick={() => setAmountMode('total')}>
+                  O total
+                </button>
+                <button type="button" aria-pressed={amountMode === 'each'} onClick={() => setAmountMode('each')}>
+                  De cada parcela
+                </button>
+              </div>
+            </div>
+          )}
+          {recurrence === 'installments' && (
             <div className="w-28">
               <label className="label" htmlFor="bill-inst">Nº de parcelas</label>
               <input id="bill-inst" className="input" type="number" inputMode="numeric" min={LIMITS.minInstallments} max={LIMITS.maxInstallments} value={installments} onChange={(e) => setInstallments(e.target.value)} aria-invalid={Boolean(show('installments')) || undefined} />
@@ -114,7 +145,21 @@ export default function BillForm({ config, initial, onSubmit }) {
       )}
       {show('installments') && <p className="field-error">{show('installments')}</p>}
 
-      {count > 1 && value > 0 && !errors.installments && (
+      {parts && (
+        <p className="tile rounded-2xl p-3 text-sm text-ink/75" role="status">
+          {parts[0] === parts.at(-1) ? (
+            <>
+              <strong className="text-ink">{count}x de {formatCurrency(parts[0])}</strong>
+            </>
+          ) : (
+            <>
+              <strong className="text-ink">1ª de {formatCurrency(parts[0])}</strong> e <strong className="text-ink">{count - 1}x de {formatCurrency(parts[1])}</strong>
+            </>
+          )}{' '}
+          · total de <strong className="text-ink">{formatCurrency(value)}</strong>
+        </p>
+      )}
+      {!parts && count > 1 && value > 0 && !errors.installments && !errors.amount && (
         <p className="text-sm text-ink/75">
           Serão criadas <strong>{count}</strong> parcelas de <strong>{formatCurrency(value)}</strong>, total de <strong>{formatCurrency(value * count)}</strong>.
         </p>

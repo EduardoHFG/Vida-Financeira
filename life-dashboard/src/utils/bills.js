@@ -1,4 +1,4 @@
-import { addDays, daysBetween, parseISODate, toISODate } from './dates'
+import { addDays, daysBetween, parseISODate, toISODate } from './dates.js'
 
 // Funções puras para contas a receber e a pagar (as duas têm o mesmo formato).
 
@@ -63,4 +63,30 @@ export function filterBills(items, filter, todayISO = today()) {
     if (aDone) return (b.doneAt ?? '').localeCompare(a.doneAt ?? '')
     return a.dueDate.localeCompare(b.dueDate)
   })
+}
+
+/**
+ * Junta as contas da mesma pessoa/empresa (o nome é comparado sem diferenciar maiúsculas e espaços),
+ * na ordem em que aparecem na lista. Cada grupo: { key, name, items, pending, done, overdue }.
+ * - pending: quanto ainda falta (soma das que não foram concluídas);
+ * - done:    quanto já foi pago/recebido;
+ * - overdue: quantas estão atrasadas.
+ */
+export function groupBillsByPerson(items, todayISO = today()) {
+  const groups = new Map()
+  for (const item of items) {
+    const key = item.from.trim().replace(/\s+/g, ' ').toLocaleLowerCase('pt-BR')
+    if (!groups.has(key)) groups.set(key, { key, name: item.from.trim(), items: [], pending: 0, done: 0, overdue: 0 })
+    const group = groups.get(key)
+    const status = getBillStatus(item, todayISO)
+    group.items.push(item)
+    if (status === 'done') group.done += item.amount
+    else group.pending += item.amount
+    if (status === 'overdue') group.overdue++
+  }
+  for (const g of groups.values()) {
+    g.pending = Math.round(g.pending * 100) / 100
+    g.done = Math.round(g.done * 100) / 100
+  }
+  return [...groups.values()]
 }
