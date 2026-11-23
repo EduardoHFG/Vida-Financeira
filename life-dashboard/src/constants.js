@@ -20,7 +20,7 @@ export const CHECKIN_TABS = [
 /** Categorias de transação, separadas por tipo. */
 export const FINANCE_CATEGORIES = {
   income: ['Salário', 'Freelance', 'Venda', 'Aluguel', 'Reembolso', 'Empréstimo', 'Investimentos', 'Outros'],
-  expense: ['Moradia', 'Contas', 'Cartão', 'Alimentação', 'Transporte', 'Lazer', 'Saúde', 'Educação', 'Impostos', 'Outros'],
+  expense: ['Moradia', 'Contas', 'Cartão', 'Alimentação', 'Transporte', 'Lazer', 'Saúde', 'Educação', 'Impostos', 'Investimentos', 'Outros'],
 }
 
 /** Períodos disponíveis no gráfico financeiro. */

@@ -5,7 +5,9 @@ import { playMoneySound } from '../../lib/sounds'
 import { removeWithUndo } from '../../lib/undo'
 import { useInvestmentStore } from '../../store/useInvestmentStore'
 import { toast } from '../../store/useToastStore'
-import { formatCurrency, formatPercent, summarizeInvestments } from '../../utils/finance'
+import { calculateSummary, formatCurrency, formatPercent, summarizeInvestments } from '../../utils/finance'
+import { toISODate } from '../../utils/dates'
+import { useFinanceStore } from '../../store/useFinanceStore'
 import { LIMITS, isFilled, isValidAmount } from '../../utils/validation'
 import AnimatedNumber from '../ui/AnimatedNumber'
 import Modal from '../ui/Modal'
@@ -59,6 +61,16 @@ function InvestmentForm({ initial, onSubmit }) {
   )
 }
 
+// Ligar os investimentos ao saldo da conta: preferência deste aparelho.
+const LINK_KEY = 'vida-financeira:investir-da-conta'
+function readLinked() {
+  try {
+    return localStorage.getItem(LINK_KEY) === 'sim'
+  } catch {
+    return false
+  }
+}
+
 /**
  * Dinheiro guardado / investido (componente container): resumo com números grandes,
  * lista e o gráfico de rendimento em card próprio.
@@ -70,6 +82,28 @@ export default function InvestmentWidget() {
   const updateCurrent = useInvestmentStore((s) => s.updateCurrent)
   const addContribution = useInvestmentStore((s) => s.addContribution)
   const withdraw = useInvestmentStore((s) => s.withdraw)
+  const transactions = useFinanceStore((s) => s.transactions)
+  const addTransaction = useFinanceStore((s) => s.addTransaction)
+  const [linked, setLinked] = useState(readLinked)
+  const balance = useMemo(() => calculateSummary(transactions).balance, [transactions])
+
+  const toggleLinked = (on) => {
+    setLinked(on)
+    try {
+      localStorage.setItem(LINK_KEY, on ? 'sim' : 'nao')
+    } catch {
+      // Sem armazenamento: vale até recarregar.
+    }
+  }
+
+  /**
+   * Com a opção ligada, o dinheiro sai da conta ao investir (despesa "Investimentos")
+   * e volta para a conta na retirada (receita "Investimentos").
+   */
+  const moveAccount = (type, amount, description) => {
+    if (!linked) return
+    addTransaction({ type, amount, category: 'Investimentos', date: toISODate(new Date()), description })
+  }
 
   const [modal, setModal] = useState(null) // null | { item? }
   const [detailId, setDetailId] = useState(null)
@@ -114,6 +148,17 @@ export default function InvestmentWidget() {
           </div>
         </div>
 
+        <label className="flex cursor-pointer items-start gap-3 rounded-2xl border border-ink/10 p-3">
+          <input type="checkbox" className="mt-0.5 h-5 w-5 shrink-0 accent-highlight" checked={linked} onChange={(e) => toggleLinked(e.target.checked)} />
+          <span className="text-sm">
+            <span className="block font-semibold text-ink">Tirar da conta ao investir</span>
+            <span className="block text-ink/75">
+              O aporte sai do saldo da conta e a retirada volta para ele (aparecem em Finanças como "Investimentos"). Saldo em conta:{' '}
+              <strong className={`tabular ${balance < 0 ? 'text-loss' : 'text-ink'}`}>{formatCurrency(balance)}</strong>
+            </span>
+          </span>
+        </label>
+
         {investments.length === 0 ? (
           <div className="empty">
             <p>Cadastre onde seu dinheiro está guardado para acompanhar o rendimento.</p>
@@ -142,12 +187,14 @@ export default function InvestmentWidget() {
                   }}
                   onContribute={(id, v) => {
                     addContribution(id, v)
-                    toast('Aporte registrado')
+                    moveAccount('expense', v, `Aporte: ${inv.name}`)
+                    toast(linked ? `Aporte de ${formatCurrency(v)} tirado da conta` : 'Aporte registrado')
                     playMoneySound()
                   }}
                   onWithdraw={(id, v) => {
                     withdraw(id, v)
-                    toast(`Retirada de ${formatCurrency(v)} registrada`)
+                    moveAccount('income', v, `Retirada: ${inv.name}`)
+                    toast(linked ? `Retirada de ${formatCurrency(v)} voltou para a conta` : `Retirada de ${formatCurrency(v)} registrada`)
                   }}
                   onOpen={(item) => setDetailId(item.id)}
                   onEdit={(item) => setModal({ item })}
@@ -174,7 +221,10 @@ export default function InvestmentWidget() {
             initial={modal.item}
             onSubmit={(data) => {
               if (modal.item) updateInvestment(modal.item.id, data)
-              else addInvestment(data) // valor atual vazio = igual ao aportado
+              else {
+                addInvestment(data) // valor atual vazio = igual ao aportado
+                moveAccount('expense', data.invested, `Aporte: ${data.name}`)
+              }
               setModal(null)
               toast(modal.item ? 'Alterações salvas' : 'Investimento adicionado')
               if (!modal.item) playMoneySound()
