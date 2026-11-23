@@ -57,6 +57,17 @@ export const useInvestmentStore = create(
           ),
         })),
 
+      /**
+       * Retirada: tira o valor do que vale hoje e do aportado (não conta como perda).
+       * Se tirar mais do que foi aportado (parte do rendimento), o aportado fica em zero.
+       */
+      withdraw: (id, amount) =>
+        set((state) => ({
+          investments: state.investments.map((i) =>
+            i.id === id ? change(i, { invested: Math.max(0, i.invested - Number(amount)), current: Math.max(0, i.current - Number(amount)) }) : i,
+          ),
+        })),
+
       deleteInvestment: (id) =>
         set((state) => ({ investments: state.investments.filter((i) => i.id !== id) })),
     }),

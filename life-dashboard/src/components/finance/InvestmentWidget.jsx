@@ -69,6 +69,7 @@ export default function InvestmentWidget() {
   const updateInvestment = useInvestmentStore((s) => s.updateInvestment)
   const updateCurrent = useInvestmentStore((s) => s.updateCurrent)
   const addContribution = useInvestmentStore((s) => s.addContribution)
+  const withdraw = useInvestmentStore((s) => s.withdraw)
 
   const [modal, setModal] = useState(null) // null | { item? }
   const [detailId, setDetailId] = useState(null)
@@ -143,6 +144,10 @@ export default function InvestmentWidget() {
                     addContribution(id, v)
                     toast('Aporte registrado')
                     playMoneySound()
+                  }}
+                  onWithdraw={(id, v) => {
+                    withdraw(id, v)
+                    toast(`Retirada de ${formatCurrency(v)} registrada`)
                   }}
                   onOpen={(item) => setDetailId(item.id)}
                   onEdit={(item) => setModal({ item })}

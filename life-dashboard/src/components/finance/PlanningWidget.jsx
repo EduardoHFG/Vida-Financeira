@@ -6,7 +6,7 @@ import { removeWithUndo } from '../../lib/undo'
 import { useFinanceStore } from '../../store/useFinanceStore'
 import { usePlanStore } from '../../store/usePlanStore'
 import { startOfMonth } from '../../utils/dates'
-import { formatCurrency, summarizeMonth } from '../../utils/finance'
+import { calculateSummary, formatCurrency, summarizeMonth } from '../../utils/finance'
 import { LIMITS } from '../../utils/validation'
 import MoneyInput from '../ui/MoneyInput'
 import MonthNav from '../ui/MonthNav'
@@ -14,15 +14,27 @@ import { itemMotion } from '../ui/motion'
 
 const clampPercent = (value) => Math.min(100, Math.max(0, Math.round(Number(value) || 0)))
 
-/** Divide as entradas do mês conforme as porcentagens escolhidas (tudo editável na própria linha). */
+/** De onde vem o valor que será dividido (atalhos). */
+const BASES = [
+  { value: 'balance', label: 'Valor em conta' },
+  { value: 'income', label: 'Entradas do mês' },
+  { value: 'custom', label: 'Valor digitado' },
+]
+
+/**
+ * Divide um valor conforme as porcentagens escolhidas (tudo editável na própria linha).
+ * O valor dividido pode ser o saldo em conta, as entradas do mês ou um valor digitado.
+ */
 export default function PlanningWidget() {
   const transactions = useFinanceStore((s) => s.transactions)
   const { buckets, addBucket, updateBucket } = usePlanStore()
   const [month, setMonth] = useState(() => startOfMonth(new Date()))
   const [simulated, setSimulated] = useState('')
+  const [baseMode, setBaseMode] = useState('income')
 
   const { income, expenseByCategory } = useMemo(() => summarizeMonth(transactions, month), [transactions, month])
-  const base = simulated !== '' ? Number(simulated) || 0 : income
+  const balance = useMemo(() => Math.max(0, calculateSummary(transactions).balance), [transactions])
+  const base = baseMode === 'balance' ? balance : baseMode === 'custom' ? Number(simulated) || 0 : income
   const total = buckets.reduce((sum, b) => sum + b.percent, 0)
   const free = 100 - total
 
@@ -41,19 +53,36 @@ export default function PlanningWidget() {
         <MonthNav value={month} onChange={setMonth} />
       </header>
 
-      <div className="grid gap-3 sm:grid-cols-3">
-        <div className="stat">
-          <p className="stat-label">Entradas do mês</p>
-          <p className="stat-value">{formatCurrency(income)}</p>
+      <div className="space-y-2">
+        <p className="label">Valor para dividir</p>
+        <div className="segmented grid grid-cols-3 rounded-3xl sm:inline-flex sm:rounded-full" role="group" aria-label="Valor para dividir">
+          {BASES.map((b) => (
+            <button key={b.value} type="button" aria-pressed={baseMode === b.value} onClick={() => setBaseMode(b.value)}>
+              {b.label}
+            </button>
+          ))}
         </div>
+      </div>
+
+      <div className="grid gap-3 sm:grid-cols-2">
         <div className="stat">
-          <label className="stat-label" htmlFor="plan-sim">
-            Simular outro valor
-          </label>
-          <div className="mt-1">
-            <MoneyInput id="plan-sim" value={simulated} onChange={setSimulated} size="base" />
-          </div>
+          {baseMode === 'custom' ? (
+            <>
+              <label className="stat-label" htmlFor="plan-sim">
+                Valor digitado
+              </label>
+              <div className="mt-1">
+                <MoneyInput id="plan-sim" value={simulated} onChange={setSimulated} size="base" />
+              </div>
+            </>
+          ) : (
+            <>
+              <p className="stat-label">{baseMode === 'balance' ? 'Valor em conta (saldo atual)' : 'Entradas do mês'}</p>
+              <p className="stat-value">{formatCurrency(base)}</p>
+            </>
+          )}
         </div>
+
         <div className="stat">
           <p className="stat-label">{free < 0 ? 'Passou do limite' : 'Sem destino'}</p>
           <p className={`stat-value ${free < 0 ? 'text-loss' : ''}`}>{Math.abs(free)}%</p>

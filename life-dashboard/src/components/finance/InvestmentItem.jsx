@@ -13,10 +13,11 @@ import { itemMotion } from '../ui/motion'
  * - investment:              { id, name, invested, current }
  * - onUpdateCurrent(id, v):  informa quanto vale hoje
  * - onContribute(id, v):     novo aporte (soma no aportado e no atual)
+ * - onWithdraw(id, v):        retirada (tira do aportado e do atual)
  * - onOpen(investment):      abre a evolução dia a dia
  * - onEdit(investment), onDelete(investment)
  */
-export default function InvestmentItem({ investment, onUpdateCurrent, onContribute, onOpen, onEdit, onDelete }) {
+export default function InvestmentItem({ investment, onUpdateCurrent, onContribute, onWithdraw, onOpen, onEdit, onDelete }) {
   const [value, setValue] = useState('')
   const [error, setError] = useState('')
   const { gain, percent } = calculateReturn(investment)
@@ -27,6 +28,10 @@ export default function InvestmentItem({ investment, onUpdateCurrent, onContribu
   const run = (action) => {
     if (!isValidAmount(value)) {
       setError('Digite um valor maior que zero.')
+      return
+    }
+    if (action === onWithdraw && Number(value) > investment.current + 0.001) {
+      setError(`Dá para retirar no máximo ${formatCurrency(investment.current)} daqui.`)
       return
     }
     action(investment.id, Number(value))
@@ -70,12 +75,15 @@ export default function InvestmentItem({ investment, onUpdateCurrent, onContribu
           </label>
           <MoneyInput id={inputId} value={value} onChange={setValue} invalid={Boolean(error)} size="base" />
         </div>
-        <div className="grid grid-cols-2 gap-2 sm:flex">
-          <button type="button" onClick={() => run(onUpdateCurrent)} className="btn-outline px-4 text-sm">
+        <div className="grid grid-cols-3 gap-2 sm:flex">
+          <button type="button" onClick={() => run(onUpdateCurrent)} className="btn-outline px-3 text-sm">
             Valor atual
           </button>
-          <button type="button" onClick={() => run(onContribute)} className="btn-outline px-4 text-sm">
+          <button type="button" onClick={() => run(onContribute)} className="btn-outline px-3 text-sm">
             + Aporte
+          </button>
+          <button type="button" onClick={() => run(onWithdraw)} className="btn-outline px-3 text-sm">
+            − Retirada
           </button>
         </div>
       </div>
