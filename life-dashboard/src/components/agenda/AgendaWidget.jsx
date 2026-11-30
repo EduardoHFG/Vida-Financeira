@@ -1,5 +1,5 @@
 import { AnimatePresence, m } from 'motion/react'
-import { BellOff, CalendarDays, MapPin, Pencil, Plus, Repeat, Trash2 } from 'lucide-react'
+import { BellOff, CalendarDays, MapPin, PartyPopper, Pencil, Plus, Repeat, Trash2 } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { WEEKDAYS } from '../../constants'
 import { useGoogleEvents } from '../../hooks/useGoogleEvents'
@@ -8,6 +8,7 @@ import { useAgendaStore } from '../../store/useAgendaStore'
 import { toast } from '../../store/useToastStore'
 import { expandAppointments, nextOccurrence, repeatLabel, repeatOf } from '../../utils/agenda'
 import { addDays, daysBetween, endOfMonth, formatDateBR, parseISODate, startOfMonth, toISODate } from '../../utils/dates'
+import { holidayKindLabel, holidayOn } from '../../utils/holidays'
 import Checkbox from '../ui/Checkbox'
 import Modal from '../ui/Modal'
 import MonthNav from '../ui/MonthNav'
@@ -16,6 +17,10 @@ import AppointmentForm from './AppointmentForm'
 import GoogleCalendarCard from './GoogleCalendarCard'
 
 const byDateTime = (a, b) => `${a.date}${a.time ?? ''}`.localeCompare(`${b.date}${b.time ?? ''}`)
+
+// Feriado nacional em vermelho (como nos calendários impressos); ponto facultativo em amarelo.
+const HOLIDAY_TEXT = { holiday: 'text-loss', optional: 'text-warn' }
+const HOLIDAY_CHIP = { holiday: 'bg-loss/10 text-loss', optional: 'bg-warn/10 text-warn' }
 
 /** Dias exibidos no calendário: do domingo antes do dia 1 ao sábado depois do último. */
 function calendarDays(month) {
@@ -156,6 +161,7 @@ export default function AgendaWidget() {
 
   const monthPrefix = toISODate(month).slice(0, 7)
   const dayItems = byDay[selected] ?? []
+  const selectedHoliday = holidayOn(selected)
   const diff = daysBetween(today, selected)
   const dayTitle = diff === 0 ? 'Hoje' : diff === 1 ? 'Amanhã' : formatDateBR(selected)
   const close = () => setModal(null)
@@ -194,29 +200,51 @@ export default function AgendaWidget() {
             const items = byDay[iso] ?? []
             const isSelected = iso === selected
             const outside = !iso.startsWith(monthPrefix)
+            const holiday = holidayOn(iso)
+            const shown = holiday ? 1 : 2
             return (
               <button
                 key={iso}
                 type="button"
                 onClick={() => pickDay(iso)}
                 aria-pressed={isSelected}
-                aria-label={`${formatDateBR(iso)}: ${items.length} compromisso(s)`}
+                aria-label={`${formatDateBR(iso)}${holiday ? `, ${holiday.name} (${holidayKindLabel(holiday).toLowerCase()})` : ''}: ${items.length} compromisso(s)`}
+                title={holiday?.name}
                 className={`flex min-h-14 flex-col items-start gap-0.5 overflow-hidden rounded-2xl border p-1.5 text-left transition duration-200 ease-soft sm:min-h-20 ${
                   isSelected ? 'border-ink/50 bg-ink/10' : 'border-transparent hover:bg-ink/[.06]'
                 } ${outside ? 'opacity-40' : ''}`}
               >
-                <span className={`tabular grid h-7 w-7 place-items-center rounded-full text-sm font-semibold ${iso === today ? 'bg-ink text-canvas' : ''}`}>{parseISODate(iso).getDate()}</span>
-                {items.slice(0, 2).map((a) => (
+                <span
+                  className={`tabular grid h-7 w-7 place-items-center rounded-full text-sm font-semibold ${
+                    iso === today ? 'bg-ink text-canvas' : holiday ? `${HOLIDAY_TEXT[holiday.kind]} font-bold` : ''
+                  }`}
+                >
+                  {parseISODate(iso).getDate()}
+                </span>
+                {holiday && (
+                  <span className={`hidden w-full truncate rounded-md px-1 text-[11px] font-semibold sm:block ${HOLIDAY_CHIP[holiday.kind]}`}>{holiday.name}</span>
+                )}
+                {items.slice(0, shown).map((a) => (
                   <span key={a.id} className={`hidden w-full truncate rounded-md px-1 text-[11px] font-medium sm:block ${a.google ? 'border border-dashed border-ink/30' : 'bg-ink/10'} ${a.done ? 'text-muted line-through' : ''}`}>
                     {a.title}
                   </span>
                 ))}
-                {items.length > 2 && <span className="hidden text-[11px] text-muted sm:block">+{items.length - 2}</span>}
+                {items.length > shown && <span className="hidden text-[11px] text-muted sm:block">+{items.length - shown}</span>}
                 {items.length > 0 && <span className="ml-1 h-1.5 w-1.5 rounded-full bg-highlight sm:hidden" aria-hidden="true" />}
               </button>
             )
           })}
         </div>
+        <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted">
+          <span className="inline-flex items-center gap-1.5">
+            <span className="h-2.5 w-2.5 rounded-full bg-loss" aria-hidden="true" />
+            Feriado nacional
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <span className="h-2.5 w-2.5 rounded-full bg-warn" aria-hidden="true" />
+            Ponto facultativo
+          </span>
+        </p>
       </section>
 
       <section className="card space-y-4" aria-labelledby="day-title">
@@ -229,6 +257,12 @@ export default function AgendaWidget() {
             Novo
           </button>
         </header>
+        {selectedHoliday && (
+          <p className={`flex items-center gap-2 rounded-2xl p-3 text-sm font-semibold ${HOLIDAY_CHIP[selectedHoliday.kind]}`}>
+            <PartyPopper size={18} aria-hidden="true" />
+            {holidayKindLabel(selectedHoliday)}: {selectedHoliday.name}
+          </p>
+        )}
         {dayItems.length === 0 ? (
           <div className="empty">
             <p>Nenhum compromisso neste dia.</p>
