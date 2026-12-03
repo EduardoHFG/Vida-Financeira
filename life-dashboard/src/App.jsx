@@ -102,6 +102,22 @@ function Dashboard() {
     if (target) document.getElementById('page-title')?.focus({ preventScroll: true })
   }, [page])
 
+  // Notificação tocada: abre a página do aviso (o service worker manda a área por mensagem,
+  // ou abre o site com ?abrir=área quando ele estava fechado).
+  useEffect(() => {
+    const area = new URLSearchParams(location.search).get('abrir')
+    if (area) {
+      history.replaceState(null, '', location.pathname)
+      // Espera a página terminar de carregar; antes disso o navegador desfaz a rolagem até a parte do aviso.
+      const open = () => setTimeout(() => openArea(area), 100)
+      if (document.readyState === 'complete') open()
+      else window.addEventListener('load', open, { once: true })
+    }
+    const onMessage = (event) => event.data?.type === 'abrir-aviso' && openArea(String(event.data.area))
+    navigator.serviceWorker?.addEventListener('message', onMessage)
+    return () => navigator.serviceWorker?.removeEventListener('message', onMessage)
+  }, [])
+
   const Content = PAGES[page]
 
   return (

@@ -10,6 +10,7 @@ import { addDays, parseISODate, toISODate } from './dates.js'
 // - days:        [0..6] dias da semana (só para 'weekly')
 // - completed / completedOn: usados pelas tarefas de "uma vez"
 // - completions: { 'YYYY-MM-DD': true } usado pelos hábitos (um check por dia)
+// - notes:       { 'YYYY-MM-DD': 'texto' } comentário de cada dia (opcional)
 
 export const getRecurrence = (task) => task.recurrence ?? 'once'
 
@@ -78,3 +79,18 @@ export function getStreak(task, todayISO) {
 
 /** Aba do check-in em que a tarefa fica (as antigas, sem o campo, ficam na Geral). */
 export const taskList = (task) => task.list || 'geral'
+
+/** Tamanho máximo de um comentário do check-in. */
+export const MAX_NOTE = 500
+
+/** Comentário do dia (ex.: "Peguei 40 kg") ou ''. */
+export const noteOn = (task, iso) => task.notes?.[iso] ?? ''
+
+/** Último comentário antes do dia, para lembrar como foi da última vez: { date, text } ou null. */
+export function lastNoteBefore(task, iso) {
+  const date = Object.keys(task.notes ?? {})
+    .filter((d) => d < iso)
+    .sort()
+    .at(-1)
+  return date ? { date, text: task.notes[date] } : null
+}

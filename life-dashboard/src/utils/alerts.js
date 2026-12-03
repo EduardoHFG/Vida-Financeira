@@ -1,7 +1,7 @@
 import { nextOccurrence } from './agenda.js'
 import { budgetStatus, spendingByCategory } from './budgets.js'
 import { pendingInvoices } from './cards.js'
-import { daysBetween, formatDateBR, formatMonthLabel, toISODate } from './dates.js'
+import { daysBetween, formatDateBR, formatMonthLabel, parseISODate, toISODate } from './dates.js'
 import { formatCurrency } from './finance.js'
 import { isTaskDone, tasksForDay } from './habits.js'
 
@@ -17,6 +17,31 @@ function reachedOffset(offsets, daysLeft, time, nowHM) {
   const reached = offsets.filter((k) => k > daysLeft || (k === daysLeft && nowHM >= time))
   return reached.length ? Math.min(...reached) : null
 }
+
+/** Minutos até o horário do compromisso (pode ser negativo se acabou de começar). */
+function minutesUntil(dateISO, time, now) {
+  const start = parseISODate(dateISO)
+  const [h, m] = time.split(':').map(Number)
+  start.setHours(h, m, 0, 0)
+  return Math.round((start - now) / 60000)
+}
+
+function startsInText(left) {
+  if (left <= 0) return 'Começa agora'
+  if (left < 60) return `Começa em ${left} min`
+  const h = Math.floor(left / 60)
+  const m = left % 60
+  return `Começa em ${h} h${m ? ` ${m} min` : ''}`
+}
+
+/** Aviso adiado que ainda não chegou a hora de voltar. `nowMs` é o relógio real (Date.now()). */
+export const isSnoozed = (alert, snoozed = {}, nowMs = Date.now()) => (snoozed[alert.id] ?? 0) > nowMs
+
+/**
+ * Chave usada para saber se o aviso já foi enviado. Um aviso adiado ganha uma chave nova,
+ * para voltar a notificar (uma vez) quando o adiamento acaba.
+ */
+export const deliveryKey = (alert, snoozed = {}) => (snoozed[alert.id] ? `${alert.id}~${snoozed[alert.id]}` : alert.id)
 
 /** Textos de cada tipo de conta. */
 const BILL_TEXT = {
@@ -112,6 +137,24 @@ export function buildAlerts({ tasks, appointments, payables, receivables, transa
       const date = nextOccurrence(appointment, todayISO, nowHM)
       if (!date) continue
       const a = { ...appointment, date }
+      // Pouco antes do horário: um lembrete próprio, que toma o lugar do aviso do dia.
+      const minutes = settings.agenda.minutes ?? []
+      if (a.time && minutes.length) {
+        const left = minutesUntil(a.date, a.time, now)
+        const reached = minutes.filter((m) => m >= left)
+        if (reached.length) {
+          alerts.push({
+            id: `agenda:${a.id}:${a.date}:m${Math.min(...reached)}`,
+            type: 'agenda',
+            section: 'agenda',
+            severity: 'warning',
+            icon: '⏰',
+            title: a.title,
+            body: `${startsInText(left)} · às ${a.time}${a.location ? ` · ${a.location}` : ''}`,
+          })
+          continue
+        }
+      }
       const daysLeft = daysBetween(todayISO, a.date)
       const offset = reachedOffset(settings.agenda.offsets, daysLeft, settings.agenda.time, nowHM)
       if (offset === null) continue

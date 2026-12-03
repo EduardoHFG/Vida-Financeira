@@ -39,7 +39,7 @@ export const DOCS = [
   { key: 'profile', store: useProfileStore, fields: ['name', 'photo'], settings: true, sanitize: sanitizeProfile },
   // A foto de fundo fica só no aparelho (é grande e cada aparelho tem uma tela diferente).
   { key: 'appearance', store: useAppearanceStore, fields: ['blur', 'dim', 'colors', 'charts'], settings: true, sanitize: sanitizeAppearance },
-  { key: 'alerts', store: useAlertStore, fields: ['checkin', 'agenda', 'payables', 'receivables', 'cards', 'budgets', 'dismissed'], settings: true, sanitize: sanitizeAlerts },
+  { key: 'alerts', store: useAlertStore, fields: ['checkin', 'agenda', 'payables', 'receivables', 'cards', 'budgets', 'dismissed', 'snoozed'], settings: true, sanitize: sanitizeAlerts },
 ]
 
 const SYNCED_USER_KEY = 'life-dashboard:synced-user'

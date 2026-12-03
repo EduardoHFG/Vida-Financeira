@@ -51,7 +51,7 @@ export const NAV_ITEMS = [
 /** Preferências iniciais de alerta (usadas no site e no envio pelo servidor). */
 export const DEFAULT_ALERT_SETTINGS = {
   checkin: { enabled: true, time: '20:00', onlyHigh: false },
-  agenda: { enabled: true, time: '08:00', offsets: [7, 1, 0] },
+  agenda: { enabled: true, time: '08:00', offsets: [7, 1, 0], minutes: [30] },
   payables: { enabled: true, time: '09:00', offsets: [3, 1, 0], overdue: true },
   receivables: { enabled: true, time: '09:00', offsets: [1, 0], overdue: true },
   cards: { enabled: true, time: '09:00', offsets: [3, 1, 0], overdue: true },
@@ -145,6 +145,14 @@ export const BILL_CONFIG = {
 }
 
 /** Antecedências que podem ser escolhidas nos alertas. */
+/** Lembrete pouco antes de um compromisso com horário (em minutos). */
+export const ALERT_MINUTES = [
+  { value: 15, label: '15 min antes' },
+  { value: 30, label: '30 min antes' },
+  { value: 60, label: '1 hora antes' },
+  { value: 120, label: '2 horas antes' },
+]
+
 export const ALERT_OFFSETS = [
   { value: 0, label: 'No dia' },
   { value: 1, label: '1 dia antes' },

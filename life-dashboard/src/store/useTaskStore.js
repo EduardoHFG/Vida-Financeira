@@ -2,7 +2,7 @@ import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import { mergeWith, sanitizeTasks } from '../utils/sanitize'
 import { toISODate } from '../utils/dates'
-import { getRecurrence } from '../utils/habits'
+import { getRecurrence, MAX_NOTE } from '../utils/habits'
 
 /**
  * Store de tarefas e hábitos.
@@ -17,6 +17,7 @@ import { getRecurrence } from '../utils/habits'
  *   completions: { 'YYYY-MM-DD': true }   // hábito: um check por dia
  *   list?: 'treino' | id de aba criada    // aba do check-in; sem o campo = Geral
  *   details?: string                      // ex.: "4 x 12 · 20 kg" num exercício
+ *   notes?: { 'YYYY-MM-DD': string }      // comentário de cada dia (ex.: "Peguei 40 kg")
  * }
  * lists: [{ id, name }]                   // abas criadas pela pessoa (Geral e Treino são fixas)
  *
@@ -78,6 +79,19 @@ export const useTaskStore = create(
             if (completions[dateISO]) delete completions[dateISO]
             else completions[dateISO] = true
             return { ...task, completions }
+          }),
+        })),
+
+      /** Grava (ou apaga, com texto vazio) o comentário de um dia. */
+      setNote: (id, dateISO, text) =>
+        set((state) => ({
+          tasks: state.tasks.map((task) => {
+            if (task.id !== id) return task
+            const notes = { ...task.notes }
+            const clean = text.trim().slice(0, MAX_NOTE)
+            if (clean) notes[dateISO] = clean
+            else delete notes[dateISO]
+            return { ...task, notes }
           }),
         })),
 

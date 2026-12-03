@@ -1,12 +1,12 @@
 import { AnimatePresence } from 'motion/react'
-import { ChevronLeft, ChevronRight, Dumbbell, ListChecks, Pencil, Plus, Trash2 } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Dumbbell, History, ListChecks, Pencil, Plus, Trash2 } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { CHECKIN_TABS, PRIORITIES, TASK_CATEGORIES, WEEKDAYS } from '../../constants'
 import { removeWithUndo } from '../../lib/undo'
 import { useTaskStore } from '../../store/useTaskStore'
 import { toast } from '../../store/useToastStore'
 import { addDays, formatDateBR, parseISODate, startOfWeek, toISODate } from '../../utils/dates'
-import { getRecurrence, getStreak, isTaskDone, taskList, tasksForDay } from '../../utils/habits'
+import { getRecurrence, getStreak, isTaskDone, lastNoteBefore, MAX_NOTE, noteOn, taskList, tasksForDay } from '../../utils/habits'
 import { isFilled } from '../../utils/validation'
 import ConfirmDialog from '../ui/ConfirmDialog'
 import Modal from '../ui/Modal'
@@ -98,6 +98,56 @@ function TabForm({ initial = '', onSubmit }) {
   )
 }
 
+/** Comentário de um item do check-in num dia (ex.: quanto pegou em cada exercício). */
+function NoteForm({ task, day, workout, onSubmit }) {
+  const current = noteOn(task, day)
+  const [text, setText] = useState(current)
+  const last = lastNoteBefore(task, day)
+  return (
+    <form
+      noValidate
+      className="space-y-3"
+      onSubmit={(e) => {
+        e.preventDefault()
+        onSubmit(text)
+      }}
+    >
+      <p className="text-sm text-muted">
+        {task.title} · {formatDateBR(day)}
+      </p>
+      <textarea
+        className="input min-h-28 py-3"
+        placeholder={workout ? 'Ex.: 4 x 10 com 40 kg, última série com 45 kg' : 'Escreva como foi'}
+        maxLength={MAX_NOTE}
+        value={text}
+        onChange={(e) => setText(e.target.value)}
+        aria-label="Comentário"
+      />
+      <p className="text-right text-xs text-muted tabular">
+        {text.length}/{MAX_NOTE}
+      </p>
+      {last && (
+        <p className="flex items-start gap-1.5 rounded-2xl bg-ink/[.06] p-3 text-sm text-ink/75">
+          <History size={15} className="mt-0.5 shrink-0" aria-hidden="true" />
+          <span>
+            Última vez ({formatDateBR(last.date)}): {last.text}
+          </span>
+        </p>
+      )}
+      <div className="flex gap-2">
+        {current && (
+          <button type="button" className="btn-outline flex-1" onClick={() => onSubmit('')}>
+            Apagar
+          </button>
+        )}
+        <button type="submit" className="btn-primary flex-1">
+          Salvar comentário
+        </button>
+      </div>
+    </form>
+  )
+}
+
 /**
  * Check-in: tarefas e hábitos de cada dia, com navegação pelos dias anteriores e próximos.
  * Componente "container": conecta a store aos componentes visuais.
@@ -111,6 +161,7 @@ export default function TaskWidget() {
   const addList = useTaskStore((s) => s.addList)
   const renameList = useTaskStore((s) => s.renameList)
   const deleteList = useTaskStore((s) => s.deleteList)
+  const setNote = useTaskStore((s) => s.setNote)
 
   const today = toISODate(new Date())
 
@@ -121,6 +172,7 @@ export default function TaskWidget() {
   const [editing, setEditing] = useState(null)
   const [creating, setCreating] = useState(false)
   const [confirming, setConfirming] = useState(null)
+  const [commenting, setCommenting] = useState(null)
   const [tabModal, setTabModal] = useState(null) // null | 'new' | 'rename'
   const [confirmTab, setConfirmTab] = useState(false)
   const [savedTab, setSavedTab] = useState(readTab)
@@ -310,6 +362,7 @@ export default function TaskWidget() {
                 onToggle={(id) => toggleTask(id, selected)}
                 onEdit={setEditing}
                 onDelete={requestDelete}
+                onComment={setCommenting}
               />
             ))}
           </AnimatePresence>
@@ -345,6 +398,21 @@ export default function TaskWidget() {
               updateTask(editing.id, data)
               setEditing(null)
               toast('Alterações salvas')
+            }}
+          />
+        </Modal>
+      )}
+
+      {commenting && (
+        <Modal title={noteOn(commenting, selected) ? 'Editar comentário' : 'Comentário'} onClose={() => setCommenting(null)}>
+          <NoteForm
+            task={commenting}
+            day={selected}
+            workout={taskList(commenting) === 'treino'}
+            onSubmit={(text) => {
+              setNote(commenting.id, selected, text)
+              setCommenting(null)
+              toast(text.trim() ? 'Comentário salvo' : 'Comentário apagado')
             }}
           />
         </Modal>

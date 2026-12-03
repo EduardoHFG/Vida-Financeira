@@ -1,8 +1,8 @@
 import { m } from 'motion/react'
-import { Flame, Pencil, Repeat, Trash2 } from 'lucide-react'
+import { Flame, History, MessageSquarePlus, MessageSquareText, Pencil, Repeat, Trash2 } from 'lucide-react'
 import { PRIORITIES } from '../../constants'
 import { formatDateBR } from '../../utils/dates'
-import { describeSchedule, getRecurrence, getStartISO } from '../../utils/habits'
+import { describeSchedule, getRecurrence, getStartISO, lastNoteBefore, noteOn } from '../../utils/habits'
 import Checkbox from '../ui/Checkbox'
 import { itemMotion } from '../ui/motion'
 
@@ -15,12 +15,15 @@ import { itemMotion } from '../ui/motion'
  * - done:     está concluída nesse dia?
  * - locked:   hábito de um dia futuro (ainda não pode ser marcado)
  * - streak:   dias seguidos cumprindo o hábito (0 para tarefas de uma vez)
- * - onToggle(id), onEdit(task), onDelete(task)
+ * - onToggle(id), onEdit(task), onDelete(task), onComment(task)
  */
-export default function TaskItem({ task, day, done, locked, streak, onToggle, onEdit, onDelete }) {
+export default function TaskItem({ task, day, done, locked, streak, onToggle, onEdit, onDelete, onComment }) {
   const priority = PRIORITIES.find((p) => p.value === task.priority)
   const isHabit = getRecurrence(task) !== 'once'
   const carried = !isHabit && !done && getStartISO(task) < day
+  const note = noteOn(task, day)
+  // Sem comentário no dia, um hábito mostra o da última vez (ex.: quanto pegou no último treino).
+  const last = !note && isHabit ? lastNoteBefore(task, day) : null
 
   return (
     <m.li {...itemMotion} className="list-row group flex items-center gap-2 py-1 pl-0.5 pr-1.5">
@@ -47,10 +50,38 @@ export default function TaskItem({ task, day, done, locked, streak, onToggle, on
           </p>
         )}
         {carried && <p className="mt-0.5 text-sm font-medium text-warn">Pendente desde {formatDateBR(getStartISO(task))}</p>}
+        {note && (
+          <button
+            type="button"
+            onClick={() => onComment(task)}
+            className="mt-1.5 flex w-full items-start gap-2 rounded-2xl bg-ink/[.06] px-3 py-2 text-left text-sm text-ink/90 transition hover:bg-ink/10"
+            aria-label={`Comentário de ${formatDateBR(day)}: ${note}. Toque para editar.`}
+          >
+            <MessageSquareText size={15} className="mt-0.5 shrink-0 text-muted" aria-hidden="true" />
+            <span className="min-w-0 whitespace-pre-line break-words">{note}</span>
+          </button>
+        )}
+        {last && (
+          <p className="mt-1 flex items-start gap-1.5 text-sm text-muted">
+            <History size={14} className="mt-0.5 shrink-0" aria-hidden="true" />
+            <span className="min-w-0 break-words">
+              Última vez ({formatDateBR(last.date).slice(0, 5)}): {last.text}
+            </span>
+          </p>
+        )}
       </div>
 
       <span className="hidden text-sm text-muted sm:inline">{task.category}</span>
       <span className={`badge ${priority?.badge ?? ''}`}>{priority?.label}</span>
+
+      <button
+        onClick={() => onComment(task)}
+        className={`icon-btn h-9 w-9 shrink-0 ${note ? 'text-ink' : 'text-muted'}`}
+        aria-label={note ? `Editar comentário de "${task.title}"` : `Comentar "${task.title}"`}
+        title={note ? 'Editar comentário' : 'Comentar'}
+      >
+        {note ? <MessageSquareText size={16} aria-hidden="true" /> : <MessageSquarePlus size={16} aria-hidden="true" />}
+      </button>
 
       <button onClick={() => onEdit(task)} className="edit-btn" aria-label={`Editar "${task.title}"`} title="Editar">
         <Pencil size={16} aria-hidden="true" />

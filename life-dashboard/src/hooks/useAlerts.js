@@ -8,7 +8,7 @@ import { useFinanceStore } from '../store/useFinanceStore'
 import { usePayableStore } from '../store/usePayableStore'
 import { useReceivableStore } from '../store/useReceivableStore'
 import { useTaskStore } from '../store/useTaskStore'
-import { buildAlerts } from '../utils/alerts'
+import { buildAlerts, deliveryKey, isSnoozed } from '../utils/alerts'
 import { showNotification } from '../utils/notify'
 
 /**
@@ -50,14 +50,15 @@ export function useAlerts() {
         budgetLimits,
         settings,
         now,
-      }).filter((a) => !settings.dismissed[a.id]),
+      }).filter((a) => !settings.dismissed[a.id] && !isSnoozed(a, settings.snoozed, now.getTime())),
     [tasks, appointments, payables, receivables, transactions, cards, purchases, payments, budgetLimits, settings, now],
   )
 
   // Som quando aparece um aviso novo com o site aberto (os que já estavam ao abrir não tocam).
+  // Um aviso adiado que volta conta como novo.
   const seen = useRef(null)
   useEffect(() => {
-    const ids = alerts.map((a) => a.id)
+    const ids = alerts.map((a) => deliveryKey(a, settings.snoozed))
     if (seen.current === null) {
       seen.current = new Set(ids)
       return
@@ -65,22 +66,24 @@ export function useAlerts() {
     const added = ids.filter((id) => !seen.current.has(id))
     ids.forEach((id) => seen.current.add(id))
     if (added.length) playAlertSound()
-  }, [alerts])
+  }, [alerts, settings.snoozed])
 
   useEffect(() => {
     if (!settings.browser) return
-    const fresh = alerts.filter((a) => !settings.notified[a.id])
+    const fresh = alerts.filter((a) => !settings.notified[deliveryKey(a, settings.snoozed)])
     if (!fresh.length) return
-    settings.markNotified(fresh.map((a) => a.id))
+    settings.markNotified(fresh.map((a) => deliveryKey(a, settings.snoozed)))
     playAlertSound()
 
-    // Muitos avisos de uma vez viram uma notificação só.
+    // Muitos avisos de uma vez viram uma notificação só. Tocar na notificação abre a página do aviso.
     if (fresh.length > 3) {
       showNotification(`Você tem ${fresh.length} novos avisos`, {
         body: fresh.slice(0, 3).map((a) => a.title).join(' · '),
+        tag: 'resumo',
+        data: { area: 'alertas' },
       })
     } else {
-      fresh.forEach((a) => showNotification(a.title, { body: a.body, tag: a.id }))
+      fresh.forEach((a) => showNotification(a.title, { body: a.body, tag: a.id, data: { area: a.section } }))
     }
   }, [alerts, settings])
 

@@ -55,3 +55,21 @@ test('foto de perfil: aceita só imagem em base64 (ou vazia) e ignora o resto', 
     assert.equal('photo' in sanitizeProfile({ photo: bad }), false, String(bad).slice(0, 40))
   }
 })
+
+test('comentários do check-in: guarda os válidos e descarta só os estragados', () => {
+  const task = { id: 'c', title: 'Supino', category: 'Saúde', priority: 'medium', recurrence: 'daily', date: '2026-11-01', completions: {} }
+  const notes = { '2026-12-01': '4 x 10 com 40 kg', '2026-02-31': 'data impossível', '2026-12-02': 42, '2026-12-03': '' }
+  assert.deepEqual(sanitizeTasks({ tasks: [{ ...task, notes }] }).tasks, [{ ...task, notes: { '2026-12-01': '4 x 10 com 40 kg' } }])
+  // tarefa sem comentários continua igual, e comentário em formato errado não derruba a tarefa
+  assert.deepEqual(sanitizeTasks({ tasks: [task] }).tasks, [task])
+  assert.equal(sanitizeTasks({ tasks: [{ ...task, notes: 'texto' }] }).tasks.length, 0)
+  assert.equal(sanitizeTasks({ tasks: [{ ...task, notes: { '2026-12-01': 'x'.repeat(900) } }] }).tasks[0].notes['2026-12-01'].length, 500)
+})
+
+test('alertas: lembrete antes do compromisso e avisos adiados', () => {
+  const result = sanitizeAlerts({ agenda: { enabled: true, minutes: [15, 0, 'x', 9999] }, snoozed: { 'a:1': 1700000000000, b: 'x' } })
+  assert.deepEqual(result.agenda.minutes, [15])
+  assert.deepEqual(result.snoozed, { 'a:1': 1700000000000 })
+  // regra antiga, salva antes do lembrete existir, ganha o padrão
+  assert.deepEqual(sanitizeAlerts({ agenda: { enabled: true } }).agenda.minutes, [30])
+})

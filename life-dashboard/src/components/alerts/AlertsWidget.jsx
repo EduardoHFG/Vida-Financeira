@@ -1,10 +1,11 @@
-import { Bell, CalendarDays, CreditCard, Gauge, Inbox, ListChecks, Send, TriangleAlert, Volume2, X } from 'lucide-react'
+import { AlarmClock, Bell, BellRing, CalendarDays, CreditCard, Gauge, Inbox, ListChecks, Send, TriangleAlert, Volume2, X } from 'lucide-react'
 import { useState } from 'react'
-import { ALERT_OFFSETS } from '../../constants'
+import { ALERT_MINUTES, ALERT_OFFSETS } from '../../constants'
 import { pushAvailable, subscribePush, unsubscribePush } from '../../lib/push'
 import { playAlertSound, playMoneySound, playTabSound, setSoundEnabled, useSoundEnabled } from '../../lib/sounds'
 import { useAlertStore } from '../../store/useAlertStore'
 import { useAuthStore } from '../../store/useAuthStore'
+import { toast } from '../../store/useToastStore'
 import { notificationsSupported, requestNotificationPermission, showNotification } from '../../utils/notify'
 
 const SEVERITY = {
@@ -16,26 +17,75 @@ const SEVERITY = {
 /** Ícone por tipo de aviso (os avisos vêm de utils/alerts.js). */
 const TYPE_ICONS = { checkin: ListChecks, agenda: CalendarDays, payable: Send, receivable: Inbox, card: CreditCard, budget: Gauge }
 
+const hm = (date) => date.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })
+
+/** Opções de "Adiar": cada uma devolve até quando o aviso fica escondido. */
+const SNOOZE_OPTIONS = [
+  { label: 'Em 1 hora', until: () => Date.now() + 3600_000 },
+  { label: 'Em 3 horas', until: () => Date.now() + 3 * 3600_000 },
+  {
+    label: 'Amanhã às 8h',
+    until: () => {
+      const d = new Date()
+      d.setDate(d.getDate() + 1)
+      d.setHours(8, 0, 0, 0)
+      return d.getTime()
+    },
+  },
+]
+
 /** Lista de avisos (também usada na área "Hoje"). */
 export function AlertList({ alerts, onOpen }) {
   const dismiss = useAlertStore((s) => s.dismiss)
+  const snooze = useAlertStore((s) => s.snooze)
+  const [snoozing, setSnoozing] = useState(null)
+
+  const snoozeFor = (alert, option) => {
+    const until = option.until()
+    snooze(alert.id, until)
+    setSnoozing(null)
+    const date = new Date(until)
+    toast(date.toDateString() === new Date().toDateString() ? `Aviso adiado até ${hm(date)}` : `Aviso adiado para amanhã às ${hm(date)}`)
+  }
 
   return (
     <ul className="space-y-2">
       {alerts.map((alert) => {
         const Icon = alert.severity === 'danger' ? TriangleAlert : TYPE_ICONS[alert.type] ?? Bell
+        const open = snoozing === alert.id
         return (
-          <li key={alert.id} className={`glass flex items-start gap-3 rounded-3xl border p-3 sm:p-4 ${SEVERITY[alert.severity]}`}>
-            <span className={`icon-badge ${alert.severity === 'danger' ? 'text-loss' : alert.severity === 'warning' ? 'text-warn' : ''}`} aria-hidden="true">
-              <Icon size={20} />
-            </span>
-            <button className="min-w-0 flex-1 rounded-2xl py-1 text-left" onClick={() => onOpen(alert.section)}>
-              <p className="text-base font-semibold">{alert.title}</p>
-              <p className="text-sm text-ink/75">{alert.body}</p>
-            </button>
-            <button className="icon-btn" title="Dispensar" aria-label={`Dispensar: ${alert.title}`} onClick={() => dismiss(alert.id)}>
-              <X size={18} aria-hidden="true" />
-            </button>
+          <li key={alert.id} className={`glass rounded-3xl border p-3 sm:p-4 ${SEVERITY[alert.severity]}`}>
+            <div className="flex items-start gap-3">
+              <span className={`icon-badge ${alert.severity === 'danger' ? 'text-loss' : alert.severity === 'warning' ? 'text-warn' : ''}`} aria-hidden="true">
+                <Icon size={20} />
+              </span>
+              <button className="min-w-0 flex-1 rounded-2xl py-1 text-left" onClick={() => onOpen(alert.section)}>
+                <p className="text-base font-semibold">{alert.title}</p>
+                <p className="text-sm text-ink/75">{alert.body}</p>
+              </button>
+              <button
+                className="icon-btn"
+                title="Adiar"
+                aria-label={`Adiar: ${alert.title}`}
+                aria-expanded={open}
+                onClick={() => setSnoozing(open ? null : alert.id)}
+              >
+                <AlarmClock size={18} aria-hidden="true" />
+              </button>
+              <button className="icon-btn" title="Dispensar" aria-label={`Dispensar: ${alert.title}`} onClick={() => dismiss(alert.id)}>
+                <X size={18} aria-hidden="true" />
+              </button>
+            </div>
+            {open && (
+              <div className="mt-2 flex flex-wrap items-center gap-1.5 pl-1 sm:pl-14" role="group" aria-label={`Adiar: ${alert.title}`}>
+                <span className="mr-1 text-sm text-muted">Lembrar de novo:</span>
+                {SNOOZE_OPTIONS.map((option) => (
+                  <button key={option.label} type="button" className="chip" onClick={() => snoozeFor(alert, option)}>
+                    {option.label}
+                  </button>
+                ))}
+              </div>
+            )}
           </li>
         )
       })}
@@ -171,7 +221,7 @@ export default function AlertsWidget({ alerts, onOpen }) {
   const browser = useAlertStore((s) => s.browser)
   const setBrowser = useAlertStore((s) => s.setBrowser)
   const restoreAll = useAlertStore((s) => s.restoreAll)
-  const hasDismissed = useAlertStore((s) => Object.keys(s.dismissed).length > 0)
+  const hasDismissed = useAlertStore((s) => Object.keys(s.dismissed).length > 0 || Object.values(s.snoozed).some((until) => until > Date.now()))
   const user = useAuthStore((s) => s.user)
   const [message, setMessage] = useState('')
   const closedSite = Boolean(user) && pushAvailable()
@@ -207,7 +257,7 @@ export default function AlertsWidget({ alerts, onOpen }) {
           </h2>
           {hasDismissed && (
             <button className="btn-ghost" onClick={restoreAll}>
-              Restaurar dispensados
+              Mostrar dispensados e adiados
             </button>
           )}
         </header>
@@ -237,8 +287,23 @@ export default function AlertsWidget({ alerts, onOpen }) {
           <p className="text-sm text-ink/75">
             {closedSite
               ? 'Chegam neste aparelho mesmo com o site fechado. Os avisos são verificados a cada 10 minutos.'
-              : 'Funcionam com o site aberto, mesmo em outra aba. Entre na sua conta para receber também com o site fechado.'}
+              : 'Funcionam com o site aberto, mesmo em outra aba. Entre na sua conta para receber também com o site fechado.'}{' '}
+            Tocar na notificação abre a página do aviso.
           </p>
+          {browser && (
+            <button
+              type="button"
+              className="btn-ghost -ml-2"
+              onClick={() => {
+                playAlertSound()
+                showNotification('Teste do Vida Financeira', { body: 'Se você está vendo isto, as notificações funcionam neste aparelho.', tag: 'teste', data: { area: 'alertas' } })
+                toast('Notificação de teste enviada')
+              }}
+            >
+              <BellRing size={18} aria-hidden="true" />
+              Enviar notificação de teste
+            </button>
+          )}
           {message && (
             <p className="field-error" role="alert">
               {message}
@@ -251,7 +316,30 @@ export default function AlertsWidget({ alerts, onOpen }) {
         <RuleCard ruleKey="checkin"title="Check-ins pendentes" description="Mostra o que falta para finalizar o dia." hint="Avisar a partir das" offsets={false}>
           {(rule, update) => <Check checked={rule.onlyHigh} onChange={(onlyHigh) => update({ onlyHigh })} label="Só prioridade alta" />}
         </RuleCard>
-        <RuleCard ruleKey="agenda" title="Compromissos da agenda" description="Avisos antes de cada compromisso." hint="Horário do aviso" />
+        <RuleCard ruleKey="agenda" title="Compromissos da agenda" description="Avisos antes de cada compromisso." hint="Horário do aviso">
+          {(rule, update) => (
+            <div className="w-full">
+              <span className="label">Lembrete pouco antes (compromissos com horário)</span>
+              <div className="flex flex-wrap gap-1.5" role="group" aria-label="Lembrete pouco antes do compromisso">
+                {ALERT_MINUTES.map((o) => {
+                  const minutes = rule.minutes ?? []
+                  const on = minutes.includes(o.value)
+                  return (
+                    <button
+                      key={o.value}
+                      type="button"
+                      className="chip"
+                      aria-pressed={on}
+                      onClick={() => update({ minutes: on ? minutes.filter((m) => m !== o.value) : [...minutes, o.value] })}
+                    >
+                      {o.label}
+                    </button>
+                  )
+                })}
+              </div>
+            </div>
+          )}
+        </RuleCard>
         <RuleCard ruleKey="payables" title="Contas a pagar" description="Vencimentos das suas contas." hint="Horário do aviso">
           {(rule, update) => <Check checked={rule.overdue} onChange={(overdue) => update({ overdue })} label="Avisar contas atrasadas" />}
         </RuleCard>

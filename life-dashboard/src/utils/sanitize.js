@@ -1,4 +1,5 @@
 import { APPOINTMENT_REPEATS, DEFAULT_ALERT_SETTINGS } from '../constants.js'
+import { MAX_NOTE } from './habits.js'
 import { isGoogleIcsUrl } from './ics.js'
 import { MAX_HISTORY } from './investments.js'
 import { isValidISODate, isValidTime } from './validation.js'
@@ -33,7 +34,19 @@ const validTask = (t) =>
   optStr(t.category) &&
   optStr(t.priority) &&
   optStr(t.list) &&
-  optStr(t.details)
+  optStr(t.details) &&
+  (t.notes == null || isObj(t.notes))
+
+/** Comentários do check-in: um comentário estragado nunca derruba a tarefa; ficam só os válidos. */
+function cleanNotes(task) {
+  if (task.notes == null) return task
+  const notes = Object.fromEntries(
+    Object.entries(task.notes)
+      .filter(([date, text]) => isValidISODate(date) && isStr(text) && text !== '')
+      .map(([date, text]) => [date, text.slice(0, MAX_NOTE)]),
+  )
+  return { ...task, notes }
+}
 
 const validTransaction = (t) =>
   isStr(t.id) &&
@@ -111,7 +124,10 @@ const validBucket = (b) => isStr(b.id) && isStr(b.name) && isNum(b.percent) && b
 // ---- Uma função por store (recebe os dados salvos, devolve só o que é válido) ----
 
 const validTaskList = (l) => isStr(l.id) && isStr(l.name) && l.name.length <= 40
-export const sanitizeTasks = (saved) => ({ ...pickList(saved, 'tasks', validTask), ...pickList(saved, 'lists', validTaskList) })
+export function sanitizeTasks(saved) {
+  const { tasks } = pickList(saved, 'tasks', validTask)
+  return { ...(tasks ? { tasks: tasks.map(cleanNotes) } : {}), ...pickList(saved, 'lists', validTaskList) }
+}
 export const sanitizeFinance = (saved) => pickList(saved, 'transactions', validTransaction)
 export function sanitizeInvestments(saved) {
   const picked = pickList(saved, 'investments', validInvestment)
@@ -155,6 +171,7 @@ export function sanitizeAlerts(saved) {
     if (typeof rule.enabled === 'boolean') clean.enabled = rule.enabled
     if (isStr(rule.time) && rule.time !== '' && isValidTime(rule.time)) clean.time = rule.time
     if (Array.isArray(rule.offsets)) clean.offsets = rule.offsets.filter((o) => isInt(o, 0, 365))
+    if (Array.isArray(rule.minutes)) clean.minutes = rule.minutes.filter((o) => isInt(o, 1, 1440))
     if (typeof rule.overdue === 'boolean') clean.overdue = rule.overdue
     if (typeof rule.onlyHigh === 'boolean') clean.onlyHigh = rule.onlyHigh
     if (isInt(rule.threshold, 50, 100)) clean.threshold = rule.threshold
@@ -162,6 +179,7 @@ export function sanitizeAlerts(saved) {
   }
   if (isObj(saved.dismissed)) out.dismissed = timestamps(saved.dismissed)
   if (isObj(saved.notified)) out.notified = timestamps(saved.notified)
+  if (isObj(saved.snoozed)) out.snoozed = timestamps(saved.snoozed)
   if (typeof saved.browser === 'boolean') out.browser = saved.browser
   return out
 }

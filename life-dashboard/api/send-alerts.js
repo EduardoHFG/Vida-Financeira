@@ -1,7 +1,8 @@
 import { createClient } from '@supabase/supabase-js'
 import { sendNotification, setVapidDetails } from 'web-push'
 import { DEFAULT_ALERT_SETTINGS } from '../src/constants.js'
-import { buildAlerts } from '../src/utils/alerts.js'
+import { buildAlerts, deliveryKey, isSnoozed } from '../src/utils/alerts.js'
+import { mergeWith, sanitizeAlerts } from '../src/utils/sanitize.js'
 
 /**
  * Chamado de tempos em tempos pelo agendador do Supabase (pg_cron).
@@ -20,11 +21,12 @@ function nowInTimezone(now, timezone) {
   }
 }
 
+/** `area` diz qual página abrir ao tocar na notificação. */
 function buildPayloads(alerts) {
   if (alerts.length > 3) {
-    return [{ title: `Você tem ${alerts.length} novos avisos`, body: alerts.slice(0, 3).map((a) => a.title).join(' · '), tag: 'resumo' }]
+    return [{ title: `Você tem ${alerts.length} novos avisos`, body: alerts.slice(0, 3).map((a) => a.title).join(' · '), tag: 'resumo', area: 'alertas' }]
   }
-  return alerts.map((a) => ({ title: a.title, body: a.body, tag: a.id }))
+  return alerts.map((a) => ({ title: a.title, body: a.body, tag: a.id, area: a.section }))
 }
 
 /** Envia para todos os aparelhos. Aparelhos que cancelaram são removidos. */
@@ -50,7 +52,8 @@ async function deliver(db, subscriptions, payloads) {
 
 async function processUser(db, userId, subscriptions, rows, now) {
   const docs = Object.fromEntries(rows.map((r) => [r.key, r.data]))
-  const settings = { ...DEFAULT_ALERT_SETTINGS, dismissed: {}, ...docs.alerts }
+  // Mesma leitura segura do site: regras completadas com os valores padrão, dados estragados descartados.
+  const settings = mergeWith(sanitizeAlerts)(docs.alerts, { ...DEFAULT_ALERT_SETTINGS, dismissed: {}, snoozed: {} })
   const alerts = buildAlerts({
     tasks: docs.tasks?.tasks ?? [],
     appointments: docs.agenda?.appointments ?? [],
@@ -61,18 +64,20 @@ async function processUser(db, userId, subscriptions, rows, now) {
     budgetLimits: docs.budgets?.limits ?? [],
     settings,
     now: nowInTimezone(now, subscriptions[0].timezone),
-  }).filter((a) => !settings.dismissed[a.id])
+  }).filter((a) => !settings.dismissed[a.id] && !isSnoozed(a, settings.snoozed, now.getTime()))
   if (alerts.length === 0) return 0
 
+  // Um aviso adiado tem chave própria: volta a ser enviado uma vez quando o adiamento acaba.
+  const keyOf = (a) => deliveryKey(a, settings.snoozed)
   const { data: sent, error } = await db
     .from('sent_alerts')
     .select('alert_id')
     .eq('user_id', userId)
-    .in('alert_id', alerts.map((a) => a.id))
+    .in('alert_id', alerts.map(keyOf))
   if (error) throw error
 
   const alreadySent = new Set(sent.map((s) => s.alert_id))
-  const fresh = alerts.filter((a) => !alreadySent.has(a.id))
+  const fresh = alerts.filter((a) => !alreadySent.has(keyOf(a)))
   if (fresh.length === 0) return 0
 
   // Só registra como enviado se chegou a algum aparelho; senão tenta na próxima rodada.
@@ -80,7 +85,7 @@ async function processUser(db, userId, subscriptions, rows, now) {
   if (delivered > 0) {
     const { error: insertError } = await db
       .from('sent_alerts')
-      .upsert(fresh.map((a) => ({ user_id: userId, alert_id: a.id })))
+      .upsert(fresh.map((a) => ({ user_id: userId, alert_id: keyOf(a) })))
     if (insertError) throw insertError
   }
   return delivered
