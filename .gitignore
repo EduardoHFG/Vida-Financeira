@@ -1,0 +1,23 @@
+# Repositório público: nada de segredo nem de dado pessoal entra aqui.
+
+# Chaves e senhas (só o modelo .env.example é público)
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+.vercel
+.supabase
+
+# Dados de pessoas: cópias baixadas do app, extratos e exportações do banco
+vida-financeira*.json
+*.ofx
+*.csv
+*.xlsx
+*.dump
+*.bak
+
+node_modules
+dist
+*.log
+.DS_Store
