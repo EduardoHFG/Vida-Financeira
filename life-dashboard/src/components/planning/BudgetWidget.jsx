@@ -133,7 +133,7 @@ export default function BudgetWidget() {
                 return (
                   <m.li key={b.id} {...itemMotion} className="group rounded-3xl p-3 transition-colors hover:bg-ink/[.04]">
                     <div className="flex items-center gap-2">
-                      <p className="min-w-0 flex-1 truncate text-base font-semibold">{b.category}</p>
+                      <p className="min-w-0 flex-1 text-base font-semibold leading-snug">{b.category}</p>
                       <button className="edit-btn" title="Editar" aria-label={`Editar limite de ${b.category}`} onClick={() => setModal({ item: b })}>
                         <Pencil size={16} aria-hidden="true" />
                       </button>

@@ -45,7 +45,7 @@ export default function InvestmentItem({ investment, onUpdateCurrent, onContribu
         {/* Nome, valor e rendimento: tocar abre a evolução dia a dia. */}
         <button type="button" onClick={() => onOpen(investment)} className="group/open -m-2 min-w-0 flex-1 rounded-2xl p-2 text-left transition-colors duration-200 hover:bg-ink/[.06]">
           <span className="flex items-center gap-1 text-base font-semibold">
-            <span className="truncate">{investment.name}</span>
+            <span className="min-w-0 leading-snug">{investment.name}</span>
             <ChevronRight size={16} className="shrink-0 text-muted transition-transform duration-200 group-hover/open:translate-x-0.5" aria-hidden="true" />
           </span>
           <span className="mt-0.5 flex flex-wrap items-baseline gap-x-2">
@@ -76,13 +76,13 @@ export default function InvestmentItem({ investment, onUpdateCurrent, onContribu
           <MoneyInput id={inputId} value={value} onChange={setValue} invalid={Boolean(error)} size="base" />
         </div>
         <div className="grid grid-cols-3 gap-2 sm:flex">
-          <button type="button" onClick={() => run(onUpdateCurrent)} className="btn-outline px-3 text-sm">
+          <button type="button" onClick={() => run(onUpdateCurrent)} className="btn-outline px-1.5 text-sm sm:px-3">
             Valor atual
           </button>
-          <button type="button" onClick={() => run(onContribute)} className="btn-outline px-3 text-sm">
+          <button type="button" onClick={() => run(onContribute)} className="btn-outline px-1.5 text-sm sm:px-3">
             + Aporte
           </button>
-          <button type="button" onClick={() => run(onWithdraw)} className="btn-outline px-3 text-sm">
+          <button type="button" onClick={() => run(onWithdraw)} className="btn-outline px-1.5 text-sm sm:px-3">
             − Retirada
           </button>
         </div>

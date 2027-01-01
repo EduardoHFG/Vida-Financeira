@@ -43,7 +43,7 @@ export default function BillItem({ item, config, onDone, onUndo, onEdit, onDelet
 
       <div className="min-w-0 flex-1">
         <div className="flex items-baseline justify-between gap-3">
-          <p className={`truncate text-base font-semibold ${done ? 'text-muted line-through' : ''}`}>
+          <p className={`min-w-0 text-base font-semibold leading-snug ${done ? 'text-muted line-through' : ''}`}>
             {heading}
             {!compact && item.total > 1 && (
               <span className="ml-1.5 font-normal text-muted">
@@ -53,13 +53,11 @@ export default function BillItem({ item, config, onDone, onUndo, onEdit, onDelet
           </p>
           <span className="tabular shrink-0 whitespace-nowrap text-base font-semibold">{formatCurrency(item.amount)}</span>
         </div>
-        {details && <p className="truncate text-sm text-muted">{details}</p>}
+        {details && <p className="mt-0.5 text-sm text-muted">{details}</p>}
 
-        <div className="mt-2 flex items-center gap-1.5">
-          <span className={`badge min-w-0 ${style.badge}`} title={situation}>
-            <span className="truncate">{situation}</span>
-          </span>
-          <div className="ml-auto flex shrink-0 items-center">
+        <div className="mt-2 flex flex-wrap items-center gap-1.5">
+          <span className={`badge ${style.badge}`}>{situation}</span>
+          <div className="-mr-1.5 ml-auto flex shrink-0 items-center">
             {done ? (
               <button onClick={() => onUndo(item)} className="btn-ghost min-h-9 gap-1 px-2.5 text-xs">
                 <Undo2 size={14} aria-hidden="true" />
@@ -71,10 +69,10 @@ export default function BillItem({ item, config, onDone, onUndo, onEdit, onDelet
                 {config.doneAction}
               </button>
             )}
-            <button onClick={() => onEdit(item)} className="edit-btn ml-1 h-10 w-10" aria-label={`Editar ${item.from}`} title="Editar">
+            <button onClick={() => onEdit(item)} className="edit-btn h-10 w-9" aria-label={`Editar ${item.from}`} title="Editar">
               <Pencil size={16} aria-hidden="true" />
             </button>
-            <button onClick={() => onDelete(item)} className="delete-btn h-10 w-10" aria-label={`Excluir ${item.from}`} title="Excluir">
+            <button onClick={() => onDelete(item)} className="delete-btn h-10 w-9" aria-label={`Excluir ${item.from}`} title="Excluir">
               <Trash2 size={16} aria-hidden="true" />
             </button>
           </div>

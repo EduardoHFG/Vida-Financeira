@@ -1,4 +1,5 @@
 import { AlarmClock, Bell, BellRing, CalendarDays, CreditCard, Gauge, Inbox, ListChecks, Send, TriangleAlert, Volume2, X } from 'lucide-react'
+import { AnimatePresence, m } from 'motion/react'
 import { useState } from 'react'
 import { ALERT_MINUTES, ALERT_OFFSETS } from '../../constants'
 import { pushAvailable, subscribePush, unsubscribePush } from '../../lib/push'
@@ -6,6 +7,7 @@ import { playAlertSound, playMoneySound, playTabSound, setSoundEnabled, useSound
 import { useAlertStore } from '../../store/useAlertStore'
 import { useAuthStore } from '../../store/useAuthStore'
 import { toast } from '../../store/useToastStore'
+import { foldMotion } from '../ui/motion'
 import { notificationsSupported, requestNotificationPermission, showNotification } from '../../utils/notify'
 
 const SEVERITY = {
@@ -55,37 +57,43 @@ export function AlertList({ alerts, onOpen }) {
         const open = snoozing === alert.id
         return (
           <li key={alert.id} className={`glass rounded-3xl border p-3 sm:p-4 ${SEVERITY[alert.severity]}`}>
-            <div className="flex items-start gap-3">
+            <div className="flex flex-wrap items-start gap-x-3">
               <span className={`icon-badge ${alert.severity === 'danger' ? 'text-loss' : alert.severity === 'warning' ? 'text-warn' : ''}`} aria-hidden="true">
                 <Icon size={20} />
               </span>
-              <button className="min-w-0 flex-1 rounded-2xl py-1 text-left" onClick={() => onOpen(alert.section)}>
+              <button className="min-w-0 flex-1 basis-48 rounded-2xl py-1 text-left" onClick={() => onOpen(alert.section)}>
                 <p className="text-base font-semibold">{alert.title}</p>
                 <p className="text-sm text-ink/75">{alert.body}</p>
               </button>
-              <button
-                className="icon-btn"
-                title="Adiar"
-                aria-label={`Adiar: ${alert.title}`}
-                aria-expanded={open}
-                onClick={() => setSnoozing(open ? null : alert.id)}
-              >
-                <AlarmClock size={18} aria-hidden="true" />
-              </button>
-              <button className="icon-btn" title="Dispensar" aria-label={`Dispensar: ${alert.title}`} onClick={() => dismiss(alert.id)}>
-                <X size={18} aria-hidden="true" />
-              </button>
-            </div>
-            {open && (
-              <div className="mt-2 flex flex-wrap items-center gap-1.5 pl-1 sm:pl-14" role="group" aria-label={`Adiar: ${alert.title}`}>
-                <span className="mr-1 text-sm text-muted">Lembrar de novo:</span>
-                {SNOOZE_OPTIONS.map((option) => (
-                  <button key={option.label} type="button" className="chip" onClick={() => snoozeFor(alert, option)}>
-                    {option.label}
-                  </button>
-                ))}
+              <div className="ml-auto flex shrink-0 items-center">
+                <button
+                  className="icon-btn"
+                  title="Adiar"
+                  aria-label={`Adiar: ${alert.title}`}
+                  aria-expanded={open}
+                  onClick={() => setSnoozing(open ? null : alert.id)}
+                >
+                  <AlarmClock size={18} aria-hidden="true" />
+                </button>
+                <button className="icon-btn" title="Dispensar" aria-label={`Dispensar: ${alert.title}`} onClick={() => dismiss(alert.id)}>
+                  <X size={18} aria-hidden="true" />
+                </button>
               </div>
-            )}
+            </div>
+            <AnimatePresence initial={false}>
+              {open && (
+                <m.div key="adiar" className="overflow-hidden" {...foldMotion}>
+                  <div className="mt-2 flex flex-wrap items-center gap-1.5 pl-1 sm:pl-14" role="group" aria-label={`Adiar: ${alert.title}`}>
+                    <span className="mr-1 text-sm text-muted">Lembrar de novo:</span>
+                    {SNOOZE_OPTIONS.map((option) => (
+                      <button key={option.label} type="button" className="chip" onClick={() => snoozeFor(alert, option)}>
+                        {option.label}
+                      </button>
+                    ))}
+                  </div>
+                </m.div>
+              )}
+            </AnimatePresence>
           </li>
         )
       })}

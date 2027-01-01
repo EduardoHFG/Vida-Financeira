@@ -3,6 +3,7 @@ import { endOfMonth, parseISODate } from '../../utils/dates'
 import { expandAll } from '../../utils/finance'
 import Modal from '../ui/Modal'
 import TransactionList from './TransactionList'
+import SlidingPill from '../ui/SlidingPill'
 
 const TYPES = [
   { value: 'all', label: 'Todas' },
@@ -31,6 +32,7 @@ export default function AllTransactions({ transactions, onEdit, onDelete, onClos
       <div className="space-y-3">
         <div className="flex flex-wrap items-center gap-2">
           <div className="segmented" role="group" aria-label="Tipo">
+            <SlidingPill />
             {TYPES.map((t) => (
               <button key={t.value} type="button" aria-pressed={type === t.value} onClick={() => setType(t.value)}>{t.label}</button>
             ))}

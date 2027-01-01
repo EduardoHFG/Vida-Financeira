@@ -130,7 +130,7 @@ export default function InvestmentWidget() {
           </button>
         </header>
 
-        <div className="grid gap-3 sm:grid-cols-3">
+        <div className="stat-grid [--stat:100%] sm:[--stat:28%]">
           <div className="stat">
             <p className="stat-label">Total guardado</p>
             <AnimatedNumber value={summary.current} format={formatCurrency} className="stat-value block" />

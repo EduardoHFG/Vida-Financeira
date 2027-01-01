@@ -5,6 +5,7 @@ import { toISODate } from '../../utils/dates'
 import { LIMITS, isValidAmount, isValidISODate, isValidInstallments } from '../../utils/validation'
 import MoneyInput from '../ui/MoneyInput'
 import QuickAmounts from './QuickAmounts'
+import SlidingPill from '../ui/SlidingPill'
 
 /**
  * Formulário para registrar (ou editar) receitas e despesas.
@@ -57,6 +58,7 @@ export default function TransactionForm({ onSubmit, initial }) {
   return (
     <form onSubmit={handleSubmit} className="space-y-4" noValidate>
       <div className="segmented grid w-full grid-cols-2" role="group" aria-label="Tipo de lançamento">
+        <SlidingPill />
         <button type="button" aria-pressed={!isIncome} onClick={() => handleTypeChange('expense')} className="inline-flex items-center justify-center gap-1.5">
           <ArrowDownRight size={16} aria-hidden="true" />
           Despesa

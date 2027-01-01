@@ -1,8 +1,9 @@
 import { AnimatePresence, m } from 'motion/react'
 import { BellOff, CalendarDays, MapPin, PartyPopper, Pencil, Plus, Repeat, Trash2 } from 'lucide-react'
-import { useMemo, useState } from 'react'
+import { useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { WEEKDAYS } from '../../constants'
 import { useGoogleEvents } from '../../hooks/useGoogleEvents'
+import { useReducedMotion } from '../../hooks/useReducedMotion'
 import { removeWithUndo } from '../../lib/undo'
 import { useAgendaStore } from '../../store/useAgendaStore'
 import { toast } from '../../store/useToastStore'
@@ -38,16 +39,35 @@ function calendarDays(month) {
 function AppointmentRow({ item, onToggle, onEdit, onDelete, showDate = false }) {
   const repeats = repeatOf(item) !== 'none'
   return (
-    <m.li {...itemMotion} className={`list-row group flex items-start gap-3 px-2 py-3 ${onToggle ? 'pl-0' : ''}`}>
+    <m.li {...itemMotion} className={`list-row group flex items-start gap-1.5 py-3 pr-2 ${onToggle ? 'pl-0' : 'pl-2'}`}>
       {onToggle && (
         <span className="-my-2.5">
           <Checkbox checked={Boolean(item.done)} onChange={() => onToggle(item)} label={`Concluído: ${item.title}`} title="Marcar como concluído" />
         </span>
       )}
-      <span className={`tabular mt-0.5 w-14 shrink-0 text-sm font-semibold ${item.done ? 'text-muted' : ''}`}>{item.time || 'Dia todo'}</span>
       <div className="min-w-0 flex-1">
-        <p className={`flex items-center gap-1.5 text-base font-semibold ${item.done ? 'text-muted line-through' : ''}`}>
-          {item.title}
+        <div className="flex min-h-6 items-center gap-2">
+          <p className="tabular min-w-0 flex-1 text-sm font-semibold text-muted">
+            {showDate && `${formatDateBR(item.date)} · `}
+            {item.time || 'Dia todo'}
+          </p>
+          {(onEdit || onDelete) && (
+            <div className="-my-2 -mr-1.5 flex shrink-0 items-center">
+              {onEdit && (
+                <button className="edit-btn h-10 w-10" title="Editar" aria-label={`Editar ${item.title}`} onClick={() => onEdit(item)}>
+                  <Pencil size={16} aria-hidden="true" />
+                </button>
+              )}
+              {onDelete && (
+                <button className="delete-btn h-10 w-10" title="Excluir" aria-label={`Excluir ${item.title}`} onClick={() => onDelete(item)}>
+                  <Trash2 size={16} aria-hidden="true" />
+                </button>
+              )}
+            </div>
+          )}
+        </div>
+        <p className={`flex flex-wrap items-center gap-x-1.5 text-base font-semibold ${item.done ? 'text-muted line-through' : ''}`}>
+          <span className="min-w-0">{item.title}</span>
           {item.google && <span className="badge tile px-2 py-0.5 text-xs font-semibold text-ink/75 no-underline">Google</span>}
           {item.alert === false && (
             <>
@@ -57,7 +77,6 @@ function AppointmentRow({ item, onToggle, onEdit, onDelete, showDate = false }) 
           )}
         </p>
         <p className="flex flex-wrap items-center gap-x-2 text-sm text-muted">
-          {showDate && <span>{formatDateBR(item.date)}</span>}
           {repeats && (
             <span className="inline-flex items-center gap-1">
               <Repeat size={13} aria-hidden="true" />
@@ -65,24 +84,14 @@ function AppointmentRow({ item, onToggle, onEdit, onDelete, showDate = false }) 
             </span>
           )}
           {item.location && (
-            <span className="inline-flex items-center gap-1">
-              <MapPin size={13} aria-hidden="true" />
-              {item.location}
+            <span className="inline-flex min-w-0 items-center gap-1">
+              <MapPin size={13} className="shrink-0" aria-hidden="true" />
+              <span className="min-w-0">{item.location}</span>
             </span>
           )}
         </p>
         {item.notes && <p className="mt-1 whitespace-pre-line text-sm text-ink/75">{item.notes}</p>}
       </div>
-      {onEdit && (
-        <button className="edit-btn" title="Editar" aria-label={`Editar ${item.title}`} onClick={() => onEdit(item)}>
-          <Pencil size={16} aria-hidden="true" />
-        </button>
-      )}
-      {onDelete && (
-        <button className="delete-btn" title="Excluir" aria-label={`Excluir ${item.title}`} onClick={() => onDelete(item)}>
-          <Trash2 size={16} aria-hidden="true" />
-        </button>
-      )}
     </m.li>
   )
 }
@@ -139,6 +148,21 @@ export function UpcomingAppointments({ onOpen }) {
   )
 }
 
+/** Ao trocar de mês, os dias entram pelo lado para onde a pessoa foi. */
+function useMonthSlide(monthPrefix) {
+  const ref = useRef(null)
+  const previous = useRef(monthPrefix)
+  const reduced = useReducedMotion()
+  useLayoutEffect(() => {
+    if (previous.current === monthPrefix) return
+    const from = monthPrefix > previous.current ? 28 : -28
+    previous.current = monthPrefix
+    if (!reduced)
+      ref.current?.animate([{ opacity: 0, transform: `translateX(${from}px)` }, { opacity: 1, transform: 'none' }], { duration: 260, easing: 'cubic-bezier(.2,.7,.2,1)' })
+  }, [monthPrefix, reduced])
+  return ref
+}
+
 /** Agenda completa: calendário do mês e compromissos do dia escolhido. */
 export default function AgendaWidget() {
   const { appointments, addAppointment, updateAppointment, toggleDone } = useAgendaStore()
@@ -160,6 +184,7 @@ export default function AgendaWidget() {
   }, [appointments, google, from, to])
 
   const monthPrefix = toISODate(month).slice(0, 7)
+  const gridRef = useMonthSlide(monthPrefix)
   const dayItems = byDay[selected] ?? []
   const selectedHoliday = holidayOn(selected)
   const diff = daysBetween(today, selected)
@@ -195,7 +220,7 @@ export default function AgendaWidget() {
             <span key={d.value}>{d.label}</span>
           ))}
         </div>
-        <div className="grid grid-cols-7 gap-1">
+        <div ref={gridRef} className="grid grid-cols-7 gap-1">
           {days.map((iso) => {
             const items = byDay[iso] ?? []
             const isSelected = iso === selected
@@ -210,7 +235,7 @@ export default function AgendaWidget() {
                 aria-pressed={isSelected}
                 aria-label={`${formatDateBR(iso)}${holiday ? `, ${holiday.name} (${holidayKindLabel(holiday).toLowerCase()})` : ''}: ${items.length} compromisso(s)`}
                 title={holiday?.name}
-                className={`flex min-h-14 flex-col items-start gap-0.5 overflow-hidden rounded-2xl border p-1.5 text-left transition duration-200 ease-soft sm:min-h-20 ${
+                className={`flex min-h-14 flex-col items-center gap-0.5 overflow-hidden rounded-2xl border px-0 py-1.5 text-left sm:items-start sm:px-1.5 transition duration-200 ease-soft sm:min-h-20 ${
                   isSelected ? 'border-ink/50 bg-ink/10' : 'border-transparent hover:bg-ink/[.06]'
                 } ${outside ? 'opacity-40' : ''}`}
               >
@@ -230,7 +255,7 @@ export default function AgendaWidget() {
                   </span>
                 ))}
                 {items.length > shown && <span className="hidden text-[11px] text-muted sm:block">+{items.length - shown}</span>}
-                {items.length > 0 && <span className="ml-1 h-1.5 w-1.5 rounded-full bg-highlight sm:hidden" aria-hidden="true" />}
+                {items.length > 0 && <span className="h-1.5 w-1.5 rounded-full bg-highlight sm:hidden" aria-hidden="true" />}
               </button>
             )
           })}

@@ -12,6 +12,7 @@ import { isValidAmount, isValidISODate } from '../../utils/validation'
 import { CATEGORY_ICONS } from '../finance/TransactionList'
 import ConfirmDialog from '../ui/ConfirmDialog'
 import Modal from '../ui/Modal'
+import { fitNumber } from '../ui/fitNumber'
 import MoneyInput from '../ui/MoneyInput'
 import { itemMotion } from '../ui/motion'
 import CardForm from './CardForm'
@@ -83,8 +84,8 @@ function CardTile({ card, active, invoice, available, onSelect }) {
         active ? 'bg-ink text-canvas' : 'tile hover:bg-ink/10'
       }`}
     >
-      <span className="flex items-center justify-between gap-2">
-        <span className="truncate text-base font-semibold">{card.name}</span>
+      <span className="flex items-start justify-between gap-2">
+        <span className="min-w-0 text-base font-semibold leading-snug">{card.name}</span>
         <CreditCard size={20} aria-hidden="true" className="shrink-0 opacity-70" />
       </span>
       <span>
@@ -207,7 +208,7 @@ export default function CardsWidget() {
               <CreditCard size={20} aria-hidden="true" />
             </span>
             <h2 id="invoice-title" className="min-w-0 text-lg font-medium">
-              <span className="block truncate">Fatura {card.name}</span>
+              Fatura {card.name}
             </h2>
           </div>
           <div className="flex items-center gap-1">
@@ -224,9 +225,9 @@ export default function CardsWidget() {
         </header>
 
         <div className="flex flex-wrap items-end justify-between gap-4">
-          <div>
+          <div className="min-w-0 grow basis-64 [container-type:inline-size]">
             <span className={`badge ${status.className}`}>{status.label}</span>
-            <p className="big-number mt-3">{formatCurrency(invoice.total)}</p>
+            <p className="big-number mt-3 whitespace-nowrap" style={fitNumber(formatCurrency(invoice.total), 'clamp(2.5rem, 6vw, 4.5rem)')}>{formatCurrency(invoice.total)}</p>
             <p className="mt-2 text-base text-ink/75">
               Fecha em {formatDateBR(invoice.closing)} · vence em {formatDateBR(invoice.due)}
             </p>
@@ -271,24 +272,30 @@ export default function CardsWidget() {
                 const Icon = CATEGORY_ICONS[line.category] ?? Package
                 const label = line.description || line.category
                 return (
-                  <m.li key={`${line.purchaseId}-${line.installment}`} {...itemMotion} className="list-row group flex items-center gap-3 px-2 py-2.5">
+                  <m.li key={`${line.purchaseId}-${line.installment}`} {...itemMotion} className="list-row group flex items-start gap-3 px-2 py-2.5">
                     <span className="hidden h-11 w-11 shrink-0 place-items-center rounded-2xl bg-ink/10 sm:grid" aria-hidden="true">
                       <Icon size={20} />
                     </span>
                     <div className="min-w-0 flex-1">
-                      <p className="truncate text-base font-medium">{label}</p>
-                      <p className="truncate text-sm text-muted">
-                        {line.category} · {shortDate(line.purchaseDate)}
-                        {line.installments > 1 && ` · parcela ${line.installment}/${line.installments}`}
-                      </p>
+                      <div className="flex flex-wrap items-baseline justify-between gap-x-3">
+                        <p className="min-w-0 flex-1 basis-32 text-base font-medium leading-snug">{label}</p>
+                        <span className="tabular ml-auto shrink-0 whitespace-nowrap text-base font-semibold">{formatCurrency(line.amount)}</span>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <p className="min-w-0 flex-1 text-sm text-muted">
+                          {line.category} · {shortDate(line.purchaseDate)}
+                          {line.installments > 1 && ` · parcela ${line.installment}/${line.installments}`}
+                        </p>
+                        <div className="-mr-1.5 flex shrink-0 items-center">
+                          <button className="edit-btn h-10 w-10" title="Editar" aria-label={`Editar ${label}`} onClick={() => setModal({ type: 'purchase', item: purchases.find((p) => p.id === line.purchaseId) })}>
+                            <Pencil size={16} aria-hidden="true" />
+                          </button>
+                          <button className="delete-btn h-10 w-10" title="Excluir compra" aria-label={`Excluir ${label}`} onClick={() => deletePurchase(line)}>
+                            <Trash2 size={16} aria-hidden="true" />
+                          </button>
+                        </div>
+                      </div>
                     </div>
-                    <span className="tabular whitespace-nowrap text-base font-semibold">{formatCurrency(line.amount)}</span>
-                    <button className="edit-btn" title="Editar" aria-label={`Editar ${label}`} onClick={() => setModal({ type: 'purchase', item: purchases.find((p) => p.id === line.purchaseId) })}>
-                      <Pencil size={16} aria-hidden="true" />
-                    </button>
-                    <button className="delete-btn" title="Excluir compra" aria-label={`Excluir ${label}`} onClick={() => deletePurchase(line)}>
-                      <Trash2 size={16} aria-hidden="true" />
-                    </button>
                   </m.li>
                 )
               })}

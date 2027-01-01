@@ -95,6 +95,7 @@
 
   body {
     @apply min-h-screen bg-canvas font-sans text-ink antialiased;
+    overflow-wrap: break-word; /* palavra enorme (ex.: um link) quebra em vez de vazar do cartão */
   }
 
   /* Camada fixa do fundo e o grão por cima dela. */
@@ -167,6 +168,48 @@
   }
 }
 
+@keyframes check-pop {
+  0% {
+    transform: scale(0.8);
+  }
+  55% {
+    transform: scale(1.18);
+  }
+  100% {
+    transform: scale(1.05);
+  }
+}
+@keyframes spark {
+  0% {
+    opacity: 1;
+    transform: rotate(var(--angle)) translateY(-13px) scaleY(0.5);
+  }
+  100% {
+    opacity: 0;
+    transform: rotate(var(--angle)) translateY(-23px) scaleY(1);
+  }
+}
+@keyframes pop-in {
+  from {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+@keyframes shake {
+  20%,
+  60% {
+    transform: translateX(-4px);
+  }
+  40%,
+  80% {
+    transform: translateX(4px);
+  }
+}
+
 @layer components {
   /* ---- Vidro fosco ---- */
   .glass {
@@ -213,11 +256,18 @@
   .stat {
     @apply tile rounded-3xl p-3.5 transition-transform duration-300 ease-soft sm:p-5;
   }
+  /* Quadros lado a lado; se um número não couber, o quadro passa para a linha de baixo. */
+  .stat-grid {
+    @apply flex flex-wrap gap-3;
+  }
+  .stat-grid > .stat {
+    flex: 1 1 var(--stat, 40%);
+  }
   .stat-label {
     @apply text-sm font-medium text-muted;
   }
   .stat-value {
-    @apply tabular mt-1 text-lg font-semibold sm:text-2xl;
+    @apply tabular mt-1 whitespace-nowrap text-[clamp(1rem,4.7vw,1.125rem)] font-semibold sm:text-2xl;
   }
   .big-number {
     @apply tabular font-bold leading-none;
@@ -227,7 +277,7 @@
     @apply rounded-3xl border border-dashed border-ink/25 px-4 py-8 text-center text-sm text-muted;
   }
   .badge {
-    @apply inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-semibold;
+    @apply inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-semibold;
   }
   .list-row {
     @apply rounded-3xl transition-colors duration-200 hover:bg-ink/[.06];
@@ -273,13 +323,20 @@
   }
 
   .segmented {
-    @apply tile inline-flex flex-wrap gap-1 rounded-full p-1;
+    @apply tile relative inline-flex flex-wrap gap-1 rounded-full p-1;
   }
   .segmented > button {
-    @apply min-h-11 rounded-full px-4 text-sm font-medium text-muted transition duration-200 ease-soft hover:text-ink;
+    @apply relative z-[1] min-h-11 rounded-full px-4 text-sm font-medium text-muted transition duration-200 ease-soft hover:text-ink;
   }
   .segmented > button[aria-pressed='true'] {
-    @apply bg-ink/10 text-ink;
+    @apply text-ink;
+  }
+  /* Fundo da opção escolhida, que desliza (componente SlidingPill). */
+  .sliding-pill {
+    @apply pointer-events-none absolute left-0 top-0 rounded-full opacity-0;
+  }
+  .sliding-pill.is-ready {
+    transition: transform 0.32s cubic-bezier(0.3, 1.25, 0.5, 1), width 0.32s cubic-bezier(0.2, 0.7, 0.2, 1), height 0.2s ease, opacity 0.2s ease;
   }
 
   .chip {
@@ -287,6 +344,12 @@
   }
   .chip[aria-pressed='true'] {
     @apply bg-ink text-canvas shadow-none;
+  }
+  .slide-chips > .chip {
+    @apply relative z-[1];
+  }
+  .slide-chips > .chip[aria-pressed='true'] {
+    @apply bg-transparent;
   }
 
   /* ---- Checkbox animado ---- */
@@ -315,6 +378,29 @@
   }
   .peer:disabled + .check-box {
     @apply opacity-40;
+  }
+
+  /* Ao concluir: a caixa dá um pulinho e solta faíscas. */
+  .check-pop {
+    animation: check-pop 0.42s cubic-bezier(0.2, 0.7, 0.2, 1);
+  }
+  .sparks {
+    @apply pointer-events-none absolute left-1/2 top-1/2;
+  }
+  .sparks > i {
+    @apply absolute -left-px -top-1 h-2 w-0.5 rounded-full bg-accent opacity-0;
+    animation: spark 0.5s cubic-bezier(0.2, 0.7, 0.2, 1);
+  }
+
+  /* Número do sino, ícone de "tudo concluído": aparece com um salto curto. */
+  .pop-in {
+    animation: pop-in 0.38s cubic-bezier(0.3, 1.5, 0.5, 1) both;
+  }
+
+  /* Campo com erro: treme uma vez para chamar a atenção. */
+  .input[aria-invalid='true'],
+  .field-error {
+    animation: shake 0.36s ease-in-out;
   }
 
   /* Risco que "corre" sobre o texto da tarefa concluída. */

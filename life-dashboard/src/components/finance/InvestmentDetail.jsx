@@ -7,6 +7,7 @@ import { formatCurrency, formatPercent } from '../../utils/finance'
 import { historyOf, investmentTimeline, timelineSummary } from '../../utils/investments'
 import { ChartEmpty, ChartLegend, TooltipBox, niceAxis } from './ChartParts'
 import ChartSettings, { useChartType } from './ChartSettings'
+import SlidingPill from '../ui/SlidingPill'
 
 const DAY = 86_400_000
 const signed = (v) => `${v >= 0 ? '+' : '−'} ${formatCurrency(Math.abs(v))}`
@@ -99,8 +100,8 @@ export default function InvestmentDetail({ investment }) {
 
   return (
     <div className="space-y-5">
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-        <div className="stat col-span-2 sm:col-span-1">
+      <div className="stat-grid sm:[--stat:28%]">
+        <div className="stat">
           <p className="stat-label">Vale hoje</p>
           <p className="stat-value">{formatCurrency(last.current)}</p>
           <p className={`tabular text-sm font-semibold ${last.gain >= 0 ? 'text-info' : 'text-loss'}`}>
@@ -121,6 +122,7 @@ export default function InvestmentDetail({ investment }) {
 
       <div className="flex items-center justify-between gap-2">
         <div className="segmented" role="group" aria-label="O que mostrar no gráfico">
+          <SlidingPill />
           {VIEWS.map((v) => (
             <button key={v.value} type="button" aria-pressed={view === v.value} onClick={() => setView(v.value)}>
               {v.label}
@@ -236,7 +238,7 @@ export default function InvestmentDetail({ investment }) {
               <li key={point.date} className="flex items-center justify-between gap-3 py-3">
                 <div className="min-w-0">
                   <p className="font-semibold">{formatDateBR(point.date)}</p>
-                  <p className="truncate text-sm text-muted">{describeUpdate(point, index)}</p>
+                  <p className="text-sm text-muted">{describeUpdate(point, index)}</p>
                 </div>
                 <div className="shrink-0 text-right">
                   <p className="tabular font-semibold">{formatCurrency(point.current)}</p>

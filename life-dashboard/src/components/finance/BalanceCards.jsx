@@ -1,6 +1,7 @@
 import { ArrowDownRight, ArrowUpRight, Wallet } from 'lucide-react'
 import { formatCurrency } from '../../utils/finance'
 import AnimatedNumber from '../ui/AnimatedNumber'
+import { fitNumber } from '../ui/fitNumber'
 
 /** "−R$ 10,00" para negativos; o sinal nunca depende só da cor. */
 const signed = (value) => `${value < -0.004 ? '−' : ''}${formatCurrency(Math.abs(value))}`
@@ -25,9 +26,9 @@ export default function BalanceCards({ summary, toReceive = 0, toPay = 0 }) {
         Resumo
       </h2>
 
-      <div>
+      <div className="[container-type:inline-size]">
         <p className="stat-label text-base">Saldo atual</p>
-        <AnimatedNumber value={summary.balance} format={signed} className={`big-number mt-2 block ${summary.balance < 0 ? 'text-loss' : ''}`} />
+        <AnimatedNumber value={summary.balance} format={signed} style={fitNumber(signed(summary.balance), 'clamp(2.5rem, 6vw, 4.5rem)')} className={`big-number mt-2 block whitespace-nowrap ${summary.balance < 0 ? 'text-loss' : ''}`} />
         {(toReceive > 0 || toPay > 0) && (
           <p className="mt-3 text-base text-ink/75">
             Previsto com contas e faturas do cartão: <strong className={`tabular ${projected < 0 ? 'text-loss' : 'text-ink'}`}>{signed(projected)}</strong>
@@ -35,7 +36,7 @@ export default function BalanceCards({ summary, toReceive = 0, toPay = 0 }) {
         )}
       </div>
 
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="stat-grid [--stat:100%] sm:[--stat:40%]">
         <div className="stat">
           <p className="stat-label flex items-center gap-1.5">
             <ArrowUpRight size={16} className="text-gain" aria-hidden="true" />

@@ -7,6 +7,9 @@ import { formatMonthLabel, toISODate } from '../../utils/dates'
 import { expandAll, formatCurrency, formatPercent, summarizeInvestments } from '../../utils/finance'
 import { getRecurrence, getStreak } from '../../utils/habits'
 import AnimatedNumber from '../ui/AnimatedNumber'
+import { fitNumber } from '../ui/fitNumber'
+
+const money = (v) => `${v < -0.004 ? '−' : ''}${formatCurrency(Math.abs(v)).replace(/\s/g, ' ')}`
 
 /** Saldo do mês até hoje: receitas menos despesas já ocorridas no mês atual. */
 function monthBalance(transactions) {
@@ -47,8 +50,9 @@ export default function Highlights() {
       <Highlight className="col-span-2 lg:col-span-1" label="Saldo do mês" caption={`Receitas menos despesas em ${month}`}>
         <AnimatedNumber
           value={balance}
-          className={`big-number whitespace-nowrap text-[clamp(1.75rem,13cqi,4.5rem)] ${balance < 0 ? "text-loss" : ""}`}
-          format={(v) => `${v < -0.004 ? '−' : ''}${formatCurrency(Math.abs(v)).replace(/\s/g, ' ')}`}
+          style={fitNumber(money(balance))}
+          className={`big-number whitespace-nowrap ${balance < 0 ? "text-loss" : ""}`}
+          format={money}
         />
       </Highlight>
 

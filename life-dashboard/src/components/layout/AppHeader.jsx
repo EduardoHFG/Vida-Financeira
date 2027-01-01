@@ -3,6 +3,7 @@ import { NAV_ITEMS } from '../../constants'
 import { linkTo } from '../../lib/navigation'
 import { useProfileStore } from '../../store/useProfileStore'
 import { ProfileAvatar } from '../ui/Avatar'
+import SlidingPill from '../ui/SlidingPill'
 import Brand from './Brand'
 import ThemeToggle from './ThemeToggle'
 
@@ -23,7 +24,7 @@ export const NAV_ICONS = {
 export function CountBadge({ count, className = '' }) {
   if (count <= 0) return null
   return (
-    <span className={`tabular grid h-5 min-w-5 place-items-center rounded-full bg-accent px-1 text-[11px] font-bold text-on-accent ${className}`} aria-hidden="true">
+    <span key={count} className={`pop-in tabular grid h-5 min-w-5 place-items-center rounded-full bg-accent px-1 text-[11px] font-bold text-on-accent ${className}`} aria-hidden="true">
       {count > 99 ? '99+' : count}
     </span>
   )
@@ -45,7 +46,8 @@ export default function AppHeader({ page, alertCount }) {
         </a>
 
         <nav aria-label="Abas" className="mx-auto hidden lg:block">
-          <ul className="flex items-center gap-1">
+          <ul className="relative flex items-center gap-1">
+            <SlidingPill as="li" target="[aria-current=page]" className="bg-ink" />
             {NAV_ITEMS.filter((item) => item.main).map((item) => {
               const Icon = NAV_ICONS[item.id]
               const active = page === item.id
@@ -54,8 +56,8 @@ export default function AppHeader({ page, alertCount }) {
                   <a
                     {...linkTo(item.id)}
                     aria-current={active ? 'page' : undefined}
-                    className={`flex h-11 items-center gap-2 rounded-full px-3.5 text-[15px] font-medium transition duration-200 ease-soft active:scale-95 ${
-                      active ? 'bg-ink text-canvas' : 'text-ink/75 hover:bg-ink/10 hover:text-ink'
+                    className={`relative z-[1] flex h-11 items-center gap-2 rounded-full px-3.5 text-[15px] font-medium transition duration-200 ease-soft active:scale-95 ${
+                      active ? 'text-canvas' : 'text-ink/75 hover:bg-ink/10 hover:text-ink'
                     }`}
                   >
                     <Icon size={18} strokeWidth={1.9} aria-hidden="true" className="hidden xl:block" />

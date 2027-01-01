@@ -1,5 +1,5 @@
 import { AnimatePresence } from 'motion/react'
-import { ChevronLeft, ChevronRight, Dumbbell, History, ListChecks, Pencil, Plus, Trash2 } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Dumbbell, History, ListChecks, PartyPopper, Pencil, Plus, Trash2 } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { CHECKIN_TABS, PRIORITIES, TASK_CATEGORIES, WEEKDAYS } from '../../constants'
 import { removeWithUndo } from '../../lib/undo'
@@ -12,6 +12,7 @@ import ConfirmDialog from '../ui/ConfirmDialog'
 import Modal from '../ui/Modal'
 import TaskForm from './TaskForm'
 import TaskItem from './TaskItem'
+import SlidingPill from '../ui/SlidingPill'
 
 const STATUS_FILTERS = [
   { value: 'all', label: 'Todas' },
@@ -141,7 +142,7 @@ function NoteForm({ task, day, workout, onSubmit }) {
           </button>
         )}
         <button type="submit" className="btn-primary flex-1">
-          Salvar comentário
+          {current ? 'Salvar' : 'Salvar comentário'}
         </button>
       </div>
     </form>
@@ -259,7 +260,8 @@ export default function TaskWidget() {
       </header>
 
       {/* Abas do check-in */}
-      <div className="-mx-1 flex items-center gap-2 overflow-x-auto px-1 pb-1" role="group" aria-label="Abas do check-in">
+      <div className="slide-chips relative -mx-1 flex items-center gap-2 overflow-x-auto px-1 pb-1" role="group" aria-label="Abas do check-in">
+        <SlidingPill className="bg-ink" />
         {tabs.map((t) => (
           <button key={t.id} type="button" aria-pressed={tab === t.id} onClick={() => openTab(t.id)} className="chip inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap px-4">
             {t.id === 'treino' && <Dumbbell size={15} aria-hidden="true" />}
@@ -289,16 +291,16 @@ export default function TaskWidget() {
 
       <div className="space-y-2">
         <div className="flex items-center justify-between gap-2">
-          <button type="button" className="btn-ghost" onClick={() => moveWeek(-1)}>
+          <button type="button" className="btn-ghost" aria-label="Semana anterior" onClick={() => moveWeek(-1)}>
             <ChevronLeft size={18} aria-hidden="true" />
-            Semana anterior
+            Anterior
           </button>
           {!isToday && (
             <button type="button" className="btn-ghost font-semibold text-ink" onClick={() => setSelected(today)}>
               Hoje
             </button>
           )}
-          <button type="button" className="btn-ghost" onClick={() => moveWeek(1)}>
+          <button type="button" className="btn-ghost" aria-label="Próxima semana" onClick={() => moveWeek(1)}>
             Próxima
             <ChevronRight size={18} aria-hidden="true" />
           </button>
@@ -316,13 +318,15 @@ export default function TaskWidget() {
         </div>
       )}
       {dayTasks.length > 0 && pending.length === 0 && (
-        <p className="rounded-3xl bg-data-in/10 p-4 text-base font-semibold text-gain" role="status">
+        <p className="enter flex items-center gap-2.5 rounded-3xl bg-data-in/10 p-4 text-base font-semibold text-gain" role="status">
+          <PartyPopper size={20} className="pop-in shrink-0" aria-hidden="true" />
           Tudo concluído {isToday ? 'hoje' : 'nesse dia'}!
         </p>
       )}
 
       <div className="flex flex-wrap items-center gap-2">
         <div className="segmented" role="group" aria-label="Filtrar por situação">
+          <SlidingPill />
           {STATUS_FILTERS.map((f) => (
             <button key={f.value} aria-pressed={status === f.value} onClick={() => setStatus(f.value)}>
               {f.label}
@@ -331,7 +335,7 @@ export default function TaskWidget() {
         </div>
 
         {tab === 'geral' && (
-          <select className="input ml-auto w-auto" value={category} onChange={(e) => setCategory(e.target.value)} aria-label="Filtrar por categoria">
+          <select className="input ml-auto w-auto max-w-full" value={category} onChange={(e) => setCategory(e.target.value)} aria-label="Filtrar por categoria">
             <option value="all">Todas as categorias</option>
             {TASK_CATEGORIES.map((c) => (
               <option key={c}>{c}</option>

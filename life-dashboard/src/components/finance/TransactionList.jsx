@@ -47,14 +47,14 @@ export const CATEGORY_ICONS = {
 function Badges({ item }) {
   return (
     <>
-      {item.recurrence === 'weekly' && <span className="badge ml-2 bg-ink/10 text-ink/75">Semanal</span>}
-      {item.recurrence === 'monthly' &&<span className="badge ml-2 bg-ink/10 text-ink/75">Mensal</span>}
+      {item.recurrence === 'weekly' && <span className="badge bg-ink/10 text-ink/75">Semanal</span>}
+      {item.recurrence === 'monthly' && <span className="badge bg-ink/10 text-ink/75">Mensal</span>}
       {item.recurrence === 'installments' && (
-        <span className="badge ml-2 bg-ink/10 text-ink/75">
+        <span className="badge bg-ink/10 text-ink/75">
           {item.occurrence}/{item.total}
         </span>
       )}
-      {item.date > toISODate(new Date()) && <span className="badge ml-2 bg-warn/15 text-warn">Prevista</span>}
+      {item.date > toISODate(new Date()) && <span className="badge bg-warn/15 text-warn">Prevista</span>}
     </>
   )
 }
@@ -81,36 +81,40 @@ export default function TransactionList({ transactions, onEdit, onDelete }) {
           const Icon = CATEGORY_ICONS[t.category] ?? Package
           return (
             // A chave inclui a ocorrência, pois o mesmo lançamento aparece várias vezes.
-            <m.li key={`${t.id}-${t.occurrence}`} {...itemMotion} className="list-row group flex items-center gap-3 px-2 py-2.5">
-              <span className={`grid h-11 w-11 shrink-0 place-items-center rounded-2xl ${isIncome ? 'bg-data-in/15 text-gain' : 'bg-data-out/15 text-loss'}`} aria-hidden="true">
+            <m.li key={`${t.id}-${t.occurrence}`} {...itemMotion} className="list-row group flex items-start gap-2.5 px-2 py-2.5 sm:gap-3">
+              <span className={`mt-0.5 grid h-9 w-9 shrink-0 place-items-center rounded-xl sm:h-11 sm:w-11 sm:rounded-2xl ${isIncome ? 'bg-data-in/15 text-gain' : 'bg-data-out/15 text-loss'}`} aria-hidden="true">
                 <Icon size={20} />
               </span>
 
               <div className="min-w-0 flex-1">
-                <p className="truncate text-base font-medium">
-                  {t.description || t.category}
-                  <Badges item={t} />
-                </p>
-                <p className="text-sm text-muted">
-                  {t.category} · {formatDateBR(t.date)}
-                </p>
+                <div className="flex flex-wrap items-baseline justify-between gap-x-3">
+                  <p className="min-w-0 flex-1 basis-32 text-base font-medium leading-snug">{t.description || t.category}</p>
+                  <span className={`tabular ml-auto shrink-0 whitespace-nowrap text-base font-semibold ${isIncome ? 'text-gain' : 'text-loss'}`}>
+                    {isIncome ? '+' : '−'} {formatCurrency(t.amount)}
+                  </span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted">
+                    <span>
+                      {t.category} · {formatDateBR(t.date)}
+                    </span>
+                    <Badges item={t} />
+                  </div>
+                  <div className="-mr-1.5 flex shrink-0 items-center">
+                    <button onClick={() => onEdit(t)} className="edit-btn h-10 w-10" aria-label={`Editar ${t.description || t.category}`} title="Editar">
+                      <Pencil size={16} aria-hidden="true" />
+                    </button>
+                    <button
+                      onClick={() => onDelete(t.id)}
+                      className="delete-btn h-10 w-10"
+                      aria-label={`Excluir ${t.description || t.category}`}
+                      title={isRecurring ? 'Excluir (remove todas as ocorrências)' : 'Excluir'}
+                    >
+                      <Trash2 size={16} aria-hidden="true" />
+                    </button>
+                  </div>
+                </div>
               </div>
-
-              <span className={`tabular whitespace-nowrap text-base font-semibold ${isIncome ? 'text-gain' : 'text-loss'}`}>
-                {isIncome ? '+' : '−'} {formatCurrency(t.amount)}
-              </span>
-
-              <button onClick={() => onEdit(t)} className="edit-btn" aria-label={`Editar ${t.description || t.category}`} title="Editar">
-                <Pencil size={16} aria-hidden="true" />
-              </button>
-              <button
-                onClick={() => onDelete(t.id)}
-                className="delete-btn"
-                aria-label={`Excluir ${t.description || t.category}`}
-                title={isRecurring ? 'Excluir (remove todas as ocorrências)' : 'Excluir'}
-              >
-                <Trash2 size={16} aria-hidden="true" />
-              </button>
             </m.li>
           )
         })}

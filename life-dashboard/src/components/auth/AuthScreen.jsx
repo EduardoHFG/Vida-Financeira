@@ -8,6 +8,7 @@ import { LIMITS } from '../../utils/validation'
 import Brand from '../layout/Brand'
 import ThemeToggle from '../layout/ThemeToggle'
 import AvatarPicker from '../ui/AvatarPicker'
+import SlidingPill from '../ui/SlidingPill'
 
 export const MIN_PASSWORD = 8
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
@@ -414,6 +415,7 @@ export default function AuthScreen({ recovery = false }) {
         <section className="card enter space-y-5" aria-labelledby="auth-title">
           {showTabs && (
             <div className="segmented grid w-full grid-cols-2" role="group" aria-label="Entrar ou criar conta">
+              <SlidingPill />
               <button type="button" aria-pressed={mode === 'login'} onClick={() => setMode('login')}>
                 Entrar
               </button>

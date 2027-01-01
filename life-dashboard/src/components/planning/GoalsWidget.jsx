@@ -11,6 +11,7 @@ import { LIMITS, isFilled, isValidAmount, isValidISODate } from '../../utils/val
 import Modal from '../ui/Modal'
 import MoneyInput from '../ui/MoneyInput'
 import { itemMotion } from '../ui/motion'
+import SlidingPill from '../ui/SlidingPill'
 
 /** Criar ou editar uma meta. */
 function GoalForm({ initial, onSubmit }) {
@@ -94,6 +95,7 @@ function MoveForm({ goal, onSubmit }) {
       }}
     >
       <div className="segmented grid w-full grid-cols-2" role="group" aria-label="Guardar ou retirar">
+        <SlidingPill />
         <button type="button" aria-pressed={mode === 'in'} onClick={() => setMode('in')}>
           Guardar
         </button>
@@ -124,17 +126,17 @@ function GoalItem({ goal, today, onMove, onEdit, onDelete }) {
   return (
     <m.li {...itemMotion} className="stat group flex flex-col gap-3">
       <div className="flex items-start gap-2">
-        <span className={`icon-badge ${done ? 'bg-data-in/15 text-gain' : ''}`} aria-hidden="true">
+        <span className={`icon-badge max-[359px]:hidden ${done ? 'bg-data-in/15 text-gain' : ''}`} aria-hidden="true">
           {done ? <Trophy size={20} /> : <Flag size={20} />}
         </span>
         <div className="min-w-0 flex-1">
-          <p className="truncate text-base font-semibold">{goal.name}</p>
+          <p className="text-base font-semibold leading-snug">{goal.name}</p>
           <p className="text-sm text-muted">Até {formatDateBR(goal.deadline)}</p>
         </div>
-        <button className="edit-btn" title="Editar" aria-label={`Editar ${goal.name}`} onClick={onEdit}>
+        <button className="edit-btn h-10 w-9" title="Editar" aria-label={`Editar ${goal.name}`} onClick={onEdit}>
           <Pencil size={16} aria-hidden="true" />
         </button>
-        <button className="delete-btn" title="Excluir" aria-label={`Excluir ${goal.name}`} onClick={onDelete}>
+        <button className="delete-btn -ml-2 h-10 w-9" title="Excluir" aria-label={`Excluir ${goal.name}`} onClick={onDelete}>
           <Trash2 size={16} aria-hidden="true" />
         </button>
       </div>

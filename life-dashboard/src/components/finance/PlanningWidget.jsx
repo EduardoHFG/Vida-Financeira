@@ -11,6 +11,7 @@ import { LIMITS } from '../../utils/validation'
 import MoneyInput from '../ui/MoneyInput'
 import MonthNav from '../ui/MonthNav'
 import { itemMotion } from '../ui/motion'
+import SlidingPill from '../ui/SlidingPill'
 
 const clampPercent = (value) => Math.min(100, Math.max(0, Math.round(Number(value) || 0)))
 
@@ -55,7 +56,8 @@ export default function PlanningWidget() {
 
       <div className="space-y-2">
         <p className="label">Valor para dividir</p>
-        <div className="segmented grid grid-cols-3 rounded-3xl sm:inline-flex sm:rounded-full" role="group" aria-label="Valor para dividir">
+        <div className="segmented grid grid-cols-3 rounded-3xl max-[359px]:grid-cols-1 sm:inline-flex sm:rounded-full" role="group" aria-label="Valor para dividir">
+          <SlidingPill />
           {BASES.map((b) => (
             <button key={b.value} type="button" aria-pressed={baseMode === b.value} onClick={() => setBaseMode(b.value)}>
               {b.label}
@@ -113,13 +115,16 @@ export default function PlanningWidget() {
             const over = used !== null && used > amount
             return (
               <m.li key={b.id} {...itemMotion} className="tile group space-y-3 rounded-3xl p-4 sm:p-5">
-                <div className="flex items-center gap-3">
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
                   <span className="h-3.5 w-3.5 shrink-0 rounded-full" style={{ background: PLAN_COLORS[b.color % PLAN_COLORS.length] }} aria-hidden="true" />
-                  <input className="input min-w-0 flex-1 font-semibold" value={b.name} maxLength={LIMITS.name} onChange={(e) => updateBucket(b.id, { name: e.target.value })} aria-label="Nome da divisão" />
-                  <p className="tabular whitespace-nowrap text-lg font-semibold">{formatCurrency(amount)}</p>
-                  <button className="delete-btn" title="Excluir" aria-label={`Excluir ${b.name}`} onClick={() => remove(b)}>
-                    <Trash2 size={16} aria-hidden="true" />
-                  </button>
+                  <input className="input min-w-0 flex-1 basis-40 font-semibold" value={b.name} maxLength={LIMITS.name} onChange={(e) => updateBucket(b.id, { name: e.target.value })} aria-label="Nome da divisão" />
+                  {/* No celular o valor desce, para o nome aparecer inteiro. */}
+                  <div className="ml-auto flex items-center gap-2">
+                    <p className="tabular whitespace-nowrap text-lg font-semibold">{formatCurrency(amount)}</p>
+                    <button className="delete-btn" title="Excluir" aria-label={`Excluir ${b.name}`} onClick={() => remove(b)}>
+                      <Trash2 size={16} aria-hidden="true" />
+                    </button>
+                  </div>
                 </div>
 
                 <div className="flex items-center gap-3">
@@ -131,7 +136,7 @@ export default function PlanningWidget() {
                 </div>
 
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <select className="input w-auto" value={b.category} onChange={(e) => updateBucket(b.id, { category: e.target.value })} aria-label={`Despesas acompanhadas em ${b.name}`}>
+                  <select className="input w-auto max-w-full" value={b.category} onChange={(e) => updateBucket(b.id, { category: e.target.value })} aria-label={`Despesas acompanhadas em ${b.name}`}>
                     <option value="">Sem acompanhar gastos</option>
                     {FINANCE_CATEGORIES.expense.map((c) => (
                       <option key={c} value={c}>

@@ -11,10 +11,11 @@ import { filterBills, groupBillsByPerson, summarizeBills } from '../../utils/bil
 import { toISODate } from '../../utils/dates'
 import { formatCurrency } from '../../utils/finance'
 import ConfirmDialog from '../ui/ConfirmDialog'
-import { itemMotion } from '../ui/motion'
+import { foldMotion, itemMotion } from '../ui/motion'
 import Modal from '../ui/Modal'
 import BillForm from './BillForm'
 import BillItem from './BillItem'
+import SlidingPill from '../ui/SlidingPill'
 
 const STORES = { receivable: useReceivableStore, payable: usePayableStore }
 const ICONS = { receivable: Inbox, payable: Send }
@@ -29,7 +30,7 @@ const transactionText = (item) =>
  */
 function PersonGroup({ group, config, open, onToggle, children }) {
   const initials = group.name
-    .split(/s+/)
+    .split(/\s+/)
     .slice(0, 2)
     .map((w) => w[0]?.toUpperCase())
     .join('')
@@ -51,8 +52,8 @@ function PersonGroup({ group, config, open, onToggle, children }) {
           {group.overdue > 0 && <span className="absolute -bottom-0.5 -right-0.5 h-3.5 w-3.5 rounded-full bg-data-out ring-2 ring-canvas" />}
         </span>
         <span className="min-w-0 flex-1">
-          <span className="block truncate text-base font-semibold">{group.name}</span>
-          <span className={`block truncate text-sm ${group.overdue > 0 ? 'font-medium text-loss' : 'text-muted'}`}>{summary}</span>
+          <span className="block text-base font-semibold leading-snug">{group.name}</span>
+          <span className={`block text-sm ${group.overdue > 0 ? 'font-medium text-loss' : 'text-muted'}`}>{summary}</span>
         </span>
         <span className="shrink-0 text-right">
           <span className="tabular block whitespace-nowrap text-base font-semibold">{formatCurrency(allDone ? group.done : group.pending)}</span>
@@ -60,11 +61,13 @@ function PersonGroup({ group, config, open, onToggle, children }) {
         </span>
         <ChevronDown size={20} className={`shrink-0 text-muted transition-transform duration-200 ${open ? 'rotate-180' : ''}`} aria-hidden="true" />
       </button>
-      {open && (
-        <ul id={listId} className="mb-2 ml-2 border-l-2 border-ink/10 pl-2 sm:ml-7">
-          {children}
-        </ul>
-      )}
+      <AnimatePresence initial={false}>
+        {open && (
+          <m.div key="lista" id={listId} className="overflow-hidden" {...foldMotion}>
+            <ul className="mb-2 ml-2 border-l-2 border-ink/10 pl-2 sm:ml-7">{children}</ul>
+          </m.div>
+        )}
+      </AnimatePresence>
     </m.li>
   )
 }
@@ -186,7 +189,7 @@ export default function BillWidget({ kind }) {
         </button>
       </header>
 
-      <div className="grid grid-cols-2 gap-3">
+      <div className="stat-grid">
         <div className="stat">
           <p className="stat-label">{config.pendingLabel}</p>
           <p className="stat-value">{formatCurrency(summary.pending)}</p>
@@ -210,6 +213,7 @@ export default function BillWidget({ kind }) {
       </div>
 
       <div className="segmented grid grid-cols-2 rounded-3xl sm:inline-flex sm:rounded-full" role="group" aria-label="Filtrar">
+        <SlidingPill />
         {filters.map((f) => (
           <button key={f.value} aria-pressed={filter === f.value} onClick={() => setFilter(f.value)}>
             {f.label}

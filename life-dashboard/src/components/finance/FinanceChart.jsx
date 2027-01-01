@@ -9,6 +9,7 @@ import { buildChartData, formatCurrency } from '../../utils/finance'
 import MonthNav from '../ui/MonthNav'
 import { ChartEmpty, ChartLegend, HatchPattern, TooltipBox, compactNumber } from './ChartParts'
 import ChartSettings, { useChartType } from './ChartSettings'
+import SlidingPill from '../ui/SlidingPill'
 
 /** Rótulo de valor só na barra mais alta de cada série (os "pontos importantes"). */
 function PeakLabel({ x, y, width, index, value, peakIndex, color }) {
@@ -121,6 +122,7 @@ export default function FinanceChart({ transactions, bills, onCreate }) {
           <ChartSettings id="finance" />
           <MonthNav value={month} onChange={setMonth} />
           <div className="segmented" role="group" aria-label="Agrupar por">
+            <SlidingPill />
             {PERIODS.map((p) => (
               <button key={p.value} aria-pressed={period === p.value} onClick={() => setPeriod(p.value)}>
                 {p.label}
@@ -131,7 +133,7 @@ export default function FinanceChart({ transactions, bills, onCreate }) {
       </header>
 
       {/* Totais grandes do período */}
-      <dl className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+      <dl className="stat-grid [--stat:100%] sm:[--stat:28%]">
         <div className="stat">
           <dt className="stat-label">Receitas realizadas</dt>
           <dd className="stat-value text-gain">+ {formatCurrency(totals.income)}</dd>

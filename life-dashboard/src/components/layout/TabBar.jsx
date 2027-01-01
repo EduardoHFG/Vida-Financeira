@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { NAV_ITEMS } from '../../constants'
 import { linkTo } from '../../lib/navigation'
 import Modal from '../ui/Modal'
+import SlidingPill from '../ui/SlidingPill'
 import { CountBadge, NAV_ICONS } from './AppHeader'
 import ThemeToggle from './ThemeToggle'
 
@@ -13,7 +14,7 @@ const MORE = NAV_ITEMS.filter((item) => !item.tab)
 function TabButton({ active, icon: Icon, label }) {
   return (
     <span className="relative flex flex-col items-center justify-center gap-1">
-      <span className={`grid h-8 w-14 place-items-center rounded-full transition duration-200 ease-soft ${active ? 'bg-ink text-canvas' : ''}`}>
+      <span data-active={active} className={`relative z-[1] grid h-8 w-14 max-w-full place-items-center rounded-full transition duration-200 ease-soft ${active ? 'text-canvas' : ''}`}>
         <Icon size={20} strokeWidth={active ? 2 : 1.75} aria-hidden="true" />
       </span>
       <span className="text-[11px] font-medium leading-none">{label}</span>
@@ -35,7 +36,8 @@ export default function TabBar({ page, alertCount }) {
         aria-label="Abas"
         className="nav-pill fixed bottom-[calc(.5rem+env(safe-area-inset-bottom))] left-1/2 z-40 w-[calc(100%-1.5rem)] max-w-md -translate-x-1/2 p-1.5 lg:hidden"
       >
-        <ul className="grid grid-cols-5">
+        <ul className="relative grid grid-cols-5">
+          <SlidingPill as="li" target="[data-active=true]" className="bg-ink" />
           {TABS.map((item) => {
             const active = page === item.id
             return (

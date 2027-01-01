@@ -8,7 +8,7 @@ const DURATION = 700
  * Número que "conta" até o valor quando aparece na tela e quando muda.
  * Leitores de tela recebem só o valor final (o texto animado fica escondido para eles).
  */
-export default function AnimatedNumber({ value, format, className = '' }) {
+export default function AnimatedNumber({ value, format, className = '', style }) {
   const reduced = useReducedMotion()
   const [ref, inView] = useInView()
   const [shown, setShown] = useState(reduced ? value : 0)
@@ -36,7 +36,7 @@ export default function AnimatedNumber({ value, format, className = '' }) {
   }, [value, inView, reduced])
 
   return (
-    <span ref={ref} className={className}>
+    <span ref={ref} className={className} style={style}>
       <span aria-hidden="true">{format(shown)}</span>
       <span className="sr-only">{format(value)}</span>
     </span>

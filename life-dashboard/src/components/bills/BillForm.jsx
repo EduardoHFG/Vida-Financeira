@@ -6,6 +6,7 @@ import { formatCurrency } from '../../utils/finance'
 import { LIMITS, isFilled, isValidAmount, isValidISODate, isValidInstallments } from '../../utils/validation'
 import QuickAmounts from '../finance/QuickAmounts'
 import MoneyInput from '../ui/MoneyInput'
+import SlidingPill from '../ui/SlidingPill'
 
 /**
  * Formulário de conta a pagar/receber (criar e editar).
@@ -115,6 +116,7 @@ export default function BillForm({ config, initial, onSubmit }) {
           <div>
             <span className="label">Repetição</span>
             <div className="segmented" role="group" aria-label="Repetição">
+              <SlidingPill />
               {BILL_RECURRENCES.map((r) => (
                 <button key={r.value} type="button" aria-pressed={recurrence === r.value} onClick={() => setRecurrence(r.value)}>
                   {r.label}
@@ -126,6 +128,7 @@ export default function BillForm({ config, initial, onSubmit }) {
             <div>
               <span className="label">O valor digitado é</span>
               <div className="segmented" role="group" aria-label="O valor digitado é">
+                <SlidingPill />
                 <button type="button" aria-pressed={amountMode === 'total'} onClick={() => setAmountMode('total')}>
                   O total
                 </button>

@@ -12,6 +12,7 @@ import Modal from '../ui/Modal'
 import MoneyInput from '../ui/MoneyInput'
 import { itemMotion } from '../ui/motion'
 import QuickAmounts from './QuickAmounts'
+import SlidingPill from '../ui/SlidingPill'
 
 /** Criar ou editar um benefício. */
 function BenefitForm({ initial, onSubmit }) {
@@ -88,6 +89,7 @@ function EntryForm({ initial, onSubmit }) {
   return (
     <form onSubmit={handleSubmit} className="space-y-4" noValidate>
       <div className="segmented grid w-full grid-cols-2" role="group" aria-label="Tipo">
+        <SlidingPill />
         <button type="button" aria-pressed={type === 'spend'} onClick={() => setType('spend')}>Gasto</button>
         <button type="button" aria-pressed={type === 'credit'} onClick={() => setType('credit')}>Crédito extra</button>
       </div>
@@ -164,7 +166,7 @@ export default function BenefitsWidget() {
               <article key={benefit.id} className="stat group space-y-4">
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
-                    <h3 className="truncate text-base font-semibold">{benefit.name}</h3>
+                    <h3 className="text-base font-semibold leading-snug">{benefit.name}</h3>
                     <p className={`tabular mt-1 text-3xl font-bold ${summary.balance < 0 ? 'text-loss' : ''}`}>
                       {summary.balance < 0 ? '−' : ''}
                       {formatCurrency(Math.abs(summary.balance))}
@@ -201,18 +203,24 @@ export default function BenefitsWidget() {
                       {own.map((entry) => (
                         <m.li key={entry.id} {...itemMotion} className="group/row flex items-center gap-2 py-2 text-sm">
                           <div className="min-w-0 flex-1">
-                            <p className="truncate font-medium">{entry.description || (entry.type === 'spend' ? 'Gasto' : 'Crédito extra')}</p>
-                            <p className="text-muted">{formatDateBR(entry.date)}</p>
+                            <div className="flex items-baseline justify-between gap-3">
+                              <p className="min-w-0 font-medium leading-snug">{entry.description || (entry.type === 'spend' ? 'Gasto' : 'Crédito extra')}</p>
+                              <span className={`tabular shrink-0 whitespace-nowrap font-semibold ${entry.type === 'spend' ? 'text-loss' : 'text-gain'}`}>
+                                {entry.type === 'spend' ? '−' : '+'} {formatCurrency(entry.amount)}
+                              </span>
+                            </div>
+                            <div className="flex items-center gap-2">
+                              <p className="min-w-0 flex-1 text-muted">{formatDateBR(entry.date)}</p>
+                              <div className="-mr-2.5 flex shrink-0 items-center">
+                                <button className="edit-btn h-10 w-10" title="Editar" aria-label="Editar registro" onClick={() => setModal({ kind: 'entry', benefitId: benefit.id, item: entry })}>
+                                  <Pencil size={16} aria-hidden="true" />
+                                </button>
+                                <button className="delete-btn h-10 w-10" title="Excluir" aria-label="Excluir registro" onClick={() => removeEntry(entry)}>
+                                  <Trash2 size={16} aria-hidden="true" />
+                                </button>
+                              </div>
+                            </div>
                           </div>
-                          <span className={`tabular whitespace-nowrap font-semibold ${entry.type === 'spend' ? 'text-loss' : 'text-gain'}`}>
-                            {entry.type === 'spend' ? '−' : '+'} {formatCurrency(entry.amount)}
-                          </span>
-                          <button className="edit-btn" title="Editar" aria-label="Editar registro" onClick={() => setModal({ kind: 'entry', benefitId: benefit.id, item: entry })}>
-                            <Pencil size={16} aria-hidden="true" />
-                          </button>
-                          <button className="delete-btn" title="Excluir" aria-label="Excluir registro" onClick={() => removeEntry(entry)}>
-                            <Trash2 size={16} aria-hidden="true" />
-                          </button>
                         </m.li>
                       ))}
                     </AnimatePresence>
