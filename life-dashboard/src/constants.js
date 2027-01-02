@@ -33,7 +33,7 @@ export const PERIODS = [
 /**
  * Abas do site. Cada uma tem o próprio endereço (/agenda, /financas…).
  * - short: nome curto, usado nos botões das abas;
- * - main:  aparece nas abas do topo (computador). Alertas e conta ficam no sino e no avatar;
+ * - main:  aparece nas abas do topo (computador). Alertas, app e conta ficam nos ícones ao lado;
  * - tab:   aparece na barra de baixo do celular. As outras ficam no menu "Mais".
  */
 export const NAV_ITEMS = [
@@ -46,6 +46,7 @@ export const NAV_ITEMS = [
   { id: 'planejamento', label: 'Planejamento', short: 'Planejamento', main: true, description: 'Suas metas, os limites de gasto por categoria e a divisão das entradas.' },
   { id: 'alertas', label: 'Alertas', short: 'Alertas', description: 'Veja seus avisos e escolha o que quer receber e quando.' },
   { id: 'conta', label: 'Sua conta', short: 'Conta', description: 'Sua foto, seu nome e o acesso aos seus dados.' },
+  { id: 'aplicativo', label: 'App para celular', short: 'App', description: 'O que é, onde funciona e como instalar no seu celular.' },
 ]
 
 /** Preferências iniciais de alerta (usadas no site e no envio pelo servidor). */

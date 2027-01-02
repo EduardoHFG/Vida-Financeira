@@ -23,4 +23,7 @@ gradle -p android assembleRelease
 ```
 
 O arquivo sai em `android/app/build/outputs/apk/release/app-release.apk`.
+Para oferecer a versão nova no site, copie esse arquivo para `life-dashboard/public/vida-financeira.apk` e
+atualize a versão em `life-dashboard/src/components/app/GetAppWidget.jsx`.
+
 Aumente `versionCode` e `versionName` em `app/build.gradle` a cada versão nova.

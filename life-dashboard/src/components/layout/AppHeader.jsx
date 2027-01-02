@@ -1,4 +1,4 @@
-import { ArrowLeftRight, Bell, CalendarDays, CreditCard, House, PiggyBank, Target, UserRound, Wallet } from 'lucide-react'
+import { ArrowLeftRight, Bell, CalendarDays, CreditCard, House, PiggyBank, Smartphone, Target, UserRound, Wallet } from 'lucide-react'
 import { NAV_ITEMS } from '../../constants'
 import { linkTo } from '../../lib/navigation'
 import { useProfileStore } from '../../store/useProfileStore'
@@ -18,6 +18,7 @@ export const NAV_ICONS = {
   planejamento: Target,
   alertas: Bell,
   conta: UserRound,
+  aplicativo: Smartphone,
 }
 
 /** Bolinha com o número de avisos. */
@@ -56,7 +57,7 @@ export default function AppHeader({ page, alertCount }) {
                   <a
                     {...linkTo(item.id)}
                     aria-current={active ? 'page' : undefined}
-                    className={`relative z-[1] flex h-11 items-center gap-2 rounded-full px-3.5 text-[15px] font-medium transition duration-200 ease-soft active:scale-95 ${
+                    className={`relative z-[1] flex h-11 items-center gap-2 rounded-full px-3.5 text-[15px] xl:px-2.5 font-medium transition duration-200 ease-soft active:scale-95 ${
                       active ? 'text-canvas' : 'text-ink/75 hover:bg-ink/10 hover:text-ink'
                     }`}
                   >
@@ -78,6 +79,15 @@ export default function AppHeader({ page, alertCount }) {
           >
             <Bell size={22} strokeWidth={1.75} aria-hidden="true" />
             <CountBadge count={alertCount} className="absolute right-0.5 top-0.5" />
+          </a>
+          <a
+            {...linkTo('aplicativo')}
+            className={`icon-btn hidden lg:grid ${page === 'aplicativo' ? 'bg-ink/10 text-ink' : ''}`}
+            aria-current={page === 'aplicativo' ? 'page' : undefined}
+            aria-label="App para celular"
+            title="App para celular"
+          >
+            <Smartphone size={22} strokeWidth={1.75} aria-hidden="true" />
           </a>
           <ThemeToggle className="hidden lg:grid" />
           <a

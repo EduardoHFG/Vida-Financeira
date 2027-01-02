@@ -42,7 +42,7 @@ self.addEventListener('fetch', (event) => {
   const { request } = event
   const url = new URL(request.url)
   if (!VERSION || request.method !== 'GET' || url.origin !== self.location.origin) return
-  if (url.pathname.startsWith('/api/') || url.pathname.startsWith('/.well-known/')) return
+  if (url.pathname.startsWith('/api/') || url.pathname.startsWith('/.well-known/') || url.pathname.endsWith('.apk')) return
   if (request.mode === 'navigate') event.respondWith(openPage(request))
   else if (FILES.includes(url.pathname)) event.respondWith(caches.match(url.pathname, { cacheName: CACHE }).then((saved) => saved ?? fetch(request)))
 })

@@ -24,7 +24,7 @@ function offlineFiles() {
       const files = readdirSync(outDir, { recursive: true, withFileTypes: true })
         .filter((entry) => entry.isFile())
         .map((entry) => join(entry.parentPath, entry.name).slice(outDir.length).replaceAll('\\', '/'))
-        .filter((path) => path !== '/sw.js' && path !== '/index.html' && !path.startsWith('/.'))
+        .filter((path) => path !== '/sw.js' && path !== '/index.html' && !path.startsWith('/.') && !path.endsWith('.apk'))
         .sort()
       const hash = createHash('sha256').update(sw)
       for (const path of ['/index.html', ...files]) hash.update(path).update(readFileSync(join(outDir, path)))

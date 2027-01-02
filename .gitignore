@@ -26,6 +26,7 @@ dist
 *.jks
 *.keystore
 *.apk
+!life-dashboard/public/vida-financeira.apk
 *.aab
 android/.gradle
 android/**/build

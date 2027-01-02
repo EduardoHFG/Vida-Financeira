@@ -3,6 +3,7 @@ import { NAV_ITEMS } from './constants'
 import AccountWidget from './components/account/AccountWidget'
 import AgendaWidget, { UpcomingAppointments } from './components/agenda/AgendaWidget'
 import AlertsWidget, { AlertList } from './components/alerts/AlertsWidget'
+import GetAppWidget from './components/app/GetAppWidget'
 import AuthScreen, { LoadingScreen } from './components/auth/AuthScreen'
 import BillWidget from './components/bills/BillWidget'
 import CardsWidget from './components/cards/CardsWidget'
@@ -79,6 +80,7 @@ const PAGES = {
   ),
   alertas: ({ alerts }) => <AlertsWidget alerts={alerts} onOpen={openArea} />,
   conta: () => <AccountWidget />,
+  aplicativo: () => <GetAppWidget />,
 }
 
 /** O site depois de entrar: barra do topo, a aba aberta e a barra de abas do celular. */
