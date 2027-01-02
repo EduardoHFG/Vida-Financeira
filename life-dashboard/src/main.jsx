@@ -8,6 +8,8 @@ import './index.css'
 
 // Necessário para mostrar notificações (principalmente no celular).
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {})
+// Instalado como app: pede ao navegador para não apagar os dados daqui quando faltar espaço.
+if (window.matchMedia('(display-mode: standalone)').matches) navigator.storage?.persist?.().catch(() => {})
 
 initAuth()
 

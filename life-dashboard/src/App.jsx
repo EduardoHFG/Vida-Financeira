@@ -15,6 +15,7 @@ import GoalsWidget from './components/planning/GoalsWidget'
 import AppHeader from './components/layout/AppHeader'
 import Hero from './components/layout/Hero'
 import InstallPrompt from './components/layout/InstallPrompt'
+import OfflineNotice from './components/layout/OfflineNotice'
 import Highlights from './components/layout/Highlights'
 import Page from './components/layout/Page'
 import TabBar from './components/layout/TabBar'
@@ -133,6 +134,7 @@ function Dashboard() {
 
       <main id="conteudo" tabIndex={-1} className="px-4 pb-32 pt-5 outline-none sm:px-6 sm:pt-6 lg:pb-16 lg:pt-8">
         {/* `key` recria a aba ao trocar, o que faz o conteúdo entrar com animação. */}
+        <OfflineNotice />
         <div key={page} className="mx-auto max-w-6xl">
           {page === 'hoje' ? (
             <TodayPage alerts={alerts} />

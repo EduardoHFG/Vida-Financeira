@@ -1,4 +1,4 @@
-import { Cloud, CloudAlert, CloudCheck, Database, Download, HardDrive, KeyRound, LogOut, Trash2, Upload, UserRound } from 'lucide-react'
+import { Cloud, CloudAlert, CloudCheck, CloudOff, Database, Download, HardDrive, KeyRound, LogOut, Trash2, Upload, UserRound } from 'lucide-react'
 import AppearanceCard from './AppearanceCard'
 import { useRef, useState } from 'react'
 import { downloadBackup, readBackup, restoreBackup } from '../../lib/backup'
@@ -17,7 +17,8 @@ const STATUS = {
   idle: { icon: Cloud, text: 'Conectando…' },
   saving: { icon: Cloud, text: 'Salvando…' },
   saved: { icon: CloudCheck, text: 'Tudo salvo na sua conta' },
-  error: { icon: CloudAlert, text: 'Não foi possível salvar agora. Vamos tentar de novo quando você voltar para esta aba.' },
+  offline: { icon: CloudOff, text: 'Sem internet. O que você mudar fica guardado neste aparelho e vai para a sua conta quando a conexão voltar.' },
+  error: { icon: CloudAlert, text: 'Não foi possível salvar agora. Suas mudanças estão guardadas neste aparelho e vamos tentar de novo sozinhos.' },
 }
 
 /** Foto e nome: aparecem na saudação e no avatar do topo. */
@@ -120,7 +121,10 @@ function SecurityCard() {
           disabled={leaving}
           onClick={() => {
             setLeaving(true)
-            signOutAndClear()
+            signOutAndClear().catch((error) => {
+              setLeaving(false)
+              toast(error.message, { duration: 6000 })
+            })
           }}
         >
           <LogOut size={18} aria-hidden="true" />

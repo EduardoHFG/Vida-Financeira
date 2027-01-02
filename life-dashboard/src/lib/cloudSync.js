@@ -17,11 +17,12 @@ import { sanitizeAppearance } from '../utils/appearance'
 import { sanitizeAgenda, sanitizeAlerts, sanitizeBenefits, sanitizeBills, sanitizeBudgets, sanitizeCards, sanitizeFinance, sanitizeGoals, sanitizeInvestments, sanitizePlan, sanitizeProfile, sanitizeTasks } from '../utils/sanitize'
 import { subscribePush, unsubscribePush } from './push'
 import { supabase } from './supabase'
+import { createSync } from './syncEngine'
 
 /**
  * Sincronização com a nuvem.
  * Cada store vira uma linha em `user_state` (um JSON por usuário e chave).
- * Vale a alteração mais recente de cada store.
+ * Mudanças feitas sem internet ficam guardadas e são juntadas com as da nuvem (lib/syncEngine.js).
  * A mesma lista é usada para baixar e restaurar os dados (lib/backup.js).
  */
 export const DOCS = [
@@ -44,52 +45,50 @@ export const DOCS = [
 
 const SYNCED_USER_KEY = 'life-dashboard:synced-user'
 const THEME_KEY = 'life-dashboard:theme'
-const SAVE_DELAY = 800
 
 let userId = null
-let started = false
-let syncing = false
-let applying = false
-let unsubscribers = []
-const timers = {}
-const dirty = new Set()
-const lastSeen = {}
 
-const setStatus = (syncStatus) => useAuthStore.setState({ syncStatus })
-const pick = (doc) => Object.fromEntries(doc.fields.map((field) => [field, doc.store.getState()[field]]))
+// Rede ruim não pode deixar o envio preso: passou disso, conta como falha e tenta de novo.
+const TIMEOUT = 20_000
+const limit = () => AbortSignal.timeout(TIMEOUT)
 
-async function save(doc) {
-  clearTimeout(timers[doc.key])
-  if (!userId) return
-  const updated_at = new Date().toISOString()
-  setStatus('saving')
-  const { error } = await supabase.from('user_state').upsert({ user_id: userId, key: doc.key, data: pick(doc), updated_at })
-  if (error) {
-    setStatus('error')
-    return
-  }
-  dirty.delete(doc.key)
-  lastSeen[doc.key] = updated_at
-  if (dirty.size === 0) setStatus('saved')
+/**
+ * Sem sessão válida o banco responde "nenhuma linha" em vez de erro, e isso pareceria uma conta vazia.
+ * Por isso toda conversa com a nuvem confere antes quem está conectado.
+ */
+async function table() {
+  const owner = userId
+  const { data } = await supabase.auth.getSession()
+  if (!owner || data.session?.user.id !== owner) throw new Error('Sem sessão')
+  return { owner, rows: supabase.from('user_state') }
 }
 
-function schedule(doc) {
-  dirty.add(doc.key)
-  clearTimeout(timers[doc.key])
-  timers[doc.key] = setTimeout(() => save(doc), SAVE_DELAY)
+const unwrap = ({ data, error }) => {
+  if (error) throw error
+  return data
 }
 
-function apply(doc, row) {
-  applying = true
-  // Dados da nuvem passam pela mesma validação do LocalStorage.
-  doc.store.setState(row.data && typeof row.data === 'object' ? doc.sanitize(row.data) : {})
-  applying = false
-  lastSeen[doc.key] = row.updated_at
+const remote = {
+  async list() {
+    const { owner, rows } = await table()
+    return unwrap(await rows.select('key,data,updated_at').eq('user_id', owner).abortSignal(limit()))
+  },
+  async get(key) {
+    const { owner, rows } = await table()
+    return unwrap(await rows.select('data,updated_at').eq('user_id', owner).eq('key', key).abortSignal(limit()).maybeSingle())
+  },
+  async send(key, data, seen) {
+    const { owner, rows } = await table()
+    const values = { data, updated_at: new Date().toISOString() }
+    const query = seen
+      ? rows.update(values).eq('user_id', owner).eq('key', key).eq('updated_at', seen)
+      : rows.upsert({ user_id: owner, key, ...values }, { onConflict: 'user_id,key', ignoreDuplicates: true })
+    return unwrap(await query.select('updated_at').abortSignal(limit()))[0]?.updated_at ?? null
+  },
 }
 
 /** Primeiro acesso neste aparelho com dados dos dois lados: a pessoa decide. */
-function shouldKeepCloud(rows) {
-  if (localStorage.getItem(SYNCED_USER_KEY) === userId || rows.length === 0) return true
+function chooseCloud() {
   const hasLocalData = DOCS.some((doc) => !doc.settings && doc.fields.some((field) => doc.store.getState()[field].length > 0))
   if (!hasLocalData) return true
   return confirm(
@@ -97,78 +96,55 @@ function shouldKeepCloud(rows) {
   )
 }
 
-async function firstSync() {
-  syncing = true
-  try {
-    await runFirstSync()
-  } finally {
-    syncing = false
-  }
-}
+const engine = createSync({
+  docs: DOCS,
+  remote,
+  storage: localStorage,
+  isOnline: () => navigator.onLine,
+  onStatus: (syncStatus) => useAuthStore.setState({ syncStatus }),
+  chooseCloud,
+  onLinked: () => localStorage.setItem(SYNCED_USER_KEY, userId),
+})
 
-async function runFirstSync() {
-  const { data: rows, error } = await supabase.from('user_state').select('key,data,updated_at').eq('user_id', userId)
-  if (error) {
-    setStatus('error') // tenta de novo quando a pessoa voltar para a aba
-    return
-  }
+/** Ao voltar para o app, busca as novidades; ao sair, envia o que falta sem esperar. */
+const onVisibility = () => (document.visibilityState === 'hidden' ? engine.flush() : engine.sync())
+const onStorage = (event) => event.key && event.newValue !== null && engine.onStorage(event.key)
 
-  const keepCloud = shouldKeepCloud(rows)
-  for (const doc of DOCS) {
-    const row = rows.find((r) => r.key === doc.key)
-    if (row && keepCloud) apply(doc, row)
-    else await save(doc)
-  }
+async function startSync(user) {
+  userId = user.id
+  document.addEventListener('visibilitychange', onVisibility)
+  window.addEventListener('online', engine.sync)
+  window.addEventListener('offline', engine.report)
+  window.addEventListener('storage', onStorage)
+  await engine.start(localStorage.getItem(SYNCED_USER_KEY) === userId)
 
-  localStorage.setItem(SYNCED_USER_KEY, userId)
-  unsubscribers = DOCS.map((doc) =>
-    doc.store.subscribe((state, previous) => {
-      if (applying) return
-      if (doc.fields.some((field) => state[field] !== previous[field])) schedule(doc)
-    }),
-  )
-  started = true
-  setStatus('saved')
-
-  if (useAlertStore.getState().browser && Notification.permission === 'granted') {
+  if (userId === user.id && useAlertStore.getState().browser && window.Notification?.permission === 'granted') {
     subscribePush(userId).catch(() => {})
   }
 }
 
-/** Traz o que mudou em outros aparelhos e reenvia o que tinha falhado. */
-async function refresh() {
-  if (!userId || document.visibilityState === 'hidden') return
-  if (!started) return syncing ? undefined : firstSync()
-
-  const { data: rows, error } = await supabase.from('user_state').select('key,data,updated_at').eq('user_id', userId)
-  if (error) return
-  for (const doc of DOCS) {
-    if (dirty.has(doc.key)) {
-      save(doc)
-      continue
-    }
-    const row = rows.find((r) => r.key === doc.key)
-    if (row && (!lastSeen[doc.key] || row.updated_at > lastSeen[doc.key])) apply(doc, row)
-  }
-}
-
-function startSync(user) {
-  userId = user.id
-  document.addEventListener('visibilitychange', refresh)
-  window.addEventListener('online', refresh)
-  firstSync()
-}
-
 function stopSync() {
-  document.removeEventListener('visibilitychange', refresh)
-  window.removeEventListener('online', refresh)
-  unsubscribers.forEach((unsubscribe) => unsubscribe())
-  unsubscribers = []
-  Object.values(timers).forEach(clearTimeout)
-  dirty.clear()
-  started = false
+  document.removeEventListener('visibilitychange', onVisibility)
+  window.removeEventListener('online', engine.sync)
+  window.removeEventListener('offline', engine.report)
+  window.removeEventListener('storage', onStorage)
+  engine.stop()
   userId = null
-  setStatus('idle')
+  useAuthStore.setState({ syncStatus: 'idle' })
+}
+
+/**
+ * Pessoa da sessão guardada neste aparelho. Sem internet o Supabase não consegue renovar
+ * o acesso (vale 1 hora) e avisa "sem sessão", mas a sessão continua guardada: o app abre
+ * com os dados do aparelho e o acesso é renovado quando a conexão voltar.
+ */
+function storedUser() {
+  try {
+    const user = JSON.parse(localStorage.getItem(supabase.auth.storageKey))?.user
+    return typeof user?.id === 'string' ? user : null
+  } catch {
+    return null
+  }
 }
 
 /** Acompanha a sessão. Sem Supabase configurado, apenas libera a tela. */
@@ -177,10 +153,16 @@ export function initAuth() {
     useAuthStore.setState({ ready: true })
     return
   }
+  // Aparelho já usado por esta conta: abre na hora com os dados daqui, sem esperar a internet.
+  const known = storedUser()
+  if (known && localStorage.getItem(SYNCED_USER_KEY) === known.id) {
+    useAuthStore.setState({ user: known, ready: true })
+    startSync(known)
+  }
   supabase.auth.onAuthStateChange((event, session) => {
     // O Supabase pede para não chamar outras funções dele dentro deste callback.
     setTimeout(() => {
-      const user = session?.user ?? null
+      const user = session?.user ?? storedUser()
       // Depois de voltar do Google ou do link do e-mail, sobra um "#" no endereço.
       if (user && location.href.endsWith('#')) history.replaceState(null, '', location.pathname + location.search)
       useAuthStore.setState((state) => ({ user, ready: true, recovery: state.recovery || event === 'PASSWORD_RECOVERY' }))
@@ -189,6 +171,8 @@ export function initAuth() {
         const metaName = user.user_metadata?.name
         if (typeof metaName === 'string' && !useProfileStore.getState().name) useProfileStore.getState().setName(metaName.trim())
         startSync(user)
+      } else if (user && session && useAuthStore.getState().syncStatus !== 'saved') {
+        engine.sync() // acesso renovado depois de ficar sem internet
       }
       if (!user && userId) stopSync()
     }, 0)
@@ -203,9 +187,11 @@ export function clearDeviceData() {
   location.replace('/')
 }
 
-/** Salva o que falta, sai da conta e limpa os dados deste navegador. */
+/** Salva o que falta, sai da conta e limpa os dados deste navegador. Nunca apaga o que ainda não foi enviado. */
 export async function signOutAndClear() {
-  await Promise.all(DOCS.filter((doc) => dirty.has(doc.key)).map(save))
+  if (!navigator.onLine) throw new Error('Você está sem internet. Conecte para sair da conta sem perder nada.')
+  await engine.flush()
+  if (engine.hasPending()) throw new Error('Ainda há mudanças que não foram enviadas. Verifique a internet e tente de novo.')
   await unsubscribePush().catch(() => {})
   await supabase.auth.signOut()
   clearDeviceData() // volta para a tela de entrar
