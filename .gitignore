@@ -21,3 +21,13 @@ node_modules
 dist
 *.log
 .DS_Store
+
+# App Android: chave de assinatura e arquivos gerados
+*.jks
+*.keystore
+*.apk
+*.aab
+android/.gradle
+android/**/build
+android/local.properties
+android/.kotlin

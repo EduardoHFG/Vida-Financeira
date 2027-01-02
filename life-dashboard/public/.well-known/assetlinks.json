@@ -1,0 +1,10 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "app.vercel.vidafinanceira",
+      "sha256_cert_fingerprints": ["6B:2C:7E:8A:00:BE:B8:5E:18:DB:A8:76:A5:72:6E:F3:7E:2A:C6:1C:A1:3B:CC:FC:A2:21:B9:D9:F1:DC:B9:3E"]
+    }
+  }
+]

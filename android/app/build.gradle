@@ -1,0 +1,50 @@
+plugins {
+    id 'com.android.application'
+}
+
+// A chave de assinatura fica FORA do projeto (o repositório é público). Veja android/README.md.
+def chave = System.getenv('VF_KEYSTORE')
+
+android {
+    namespace = 'app.vercel.vidafinanceira'
+    compileSdk = 36
+    buildToolsVersion = '36.0.0'
+
+    defaultConfig {
+        applicationId = 'app.vercel.vidafinanceira'
+        minSdk = 24
+        targetSdk = 36
+        versionCode = 1
+        versionName = '1.0.0'
+    }
+
+    signingConfigs {
+        if (chave) {
+            release {
+                storeFile = file(chave)
+                storePassword = System.getenv('VF_KEYSTORE_PASSWORD')
+                keyAlias = 'vida-financeira'
+                keyPassword = System.getenv('VF_KEYSTORE_PASSWORD')
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled = true
+            shrinkResources = true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt')
+            if (chave) signingConfig = signingConfigs.release
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    // Biblioteca do Google que abre o site em tela cheia e entrega as notificações (Trusted Web Activity).
+    implementation 'com.google.androidbrowserhelper:androidbrowserhelper:2.8.0'
+}
