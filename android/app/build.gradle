@@ -14,8 +14,8 @@ android {
         applicationId = 'app.vercel.vidafinanceira'
         minSdk = 24
         targetSdk = 36
-        versionCode = 1
-        versionName = '1.0.0'
+        versionCode = 2
+        versionName = '1.0.1'
     }
 
     signingConfigs {
@@ -31,9 +31,8 @@ android {
 
     buildTypes {
         release {
-            minifyEnabled = true
-            shrinkResources = true
-            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt')
+            // O app é minúsculo; sem encolher, os erros mostram os nomes reais das telas.
+            minifyEnabled = false
             if (chave) signingConfig = signingConfigs.release
         }
     }
