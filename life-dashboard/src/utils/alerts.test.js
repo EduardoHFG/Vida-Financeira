@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { DEFAULT_ALERT_SETTINGS } from '../constants.js'
-import { buildAlerts, deliveryKey, isSnoozed } from './alerts.js'
+import { buildAlerts, deliveryKey, isSnoozed, TEST_ALERTS } from './alerts.js'
 import { lastNoteBefore, noteOn } from './habits.js'
 
 const settings = { ...DEFAULT_ALERT_SETTINGS, checkin: { ...DEFAULT_ALERT_SETTINGS.checkin, enabled: false } }
@@ -47,4 +47,8 @@ test('comentário do dia e o da última vez', () => {
   assert.deepEqual(lastNoteBefore(task, '2026-12-03'), { date: '2026-12-01', text: '42,5 kg' })
   assert.equal(lastNoteBefore(task, '2026-11-28'), null)
   assert.equal(lastNoteBefore({}, '2026-12-03'), null)
+})
+
+test('o teste das notificações tem um exemplo de cada tipo de aviso', () => {
+  assert.deepEqual(TEST_ALERTS.map((t) => t.rule).sort(), Object.keys(DEFAULT_ALERT_SETTINGS).sort())
 })

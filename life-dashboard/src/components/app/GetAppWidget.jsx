@@ -1,24 +1,28 @@
-import { Bell, Check, CircleCheck, CloudOff, Download, Info, Maximize, MonitorSmartphone, RefreshCw, Share, Smartphone, SquarePlus, X } from 'lucide-react'
+import { Bell, Check, CircleCheck, CloudOff, Download, Info, Maximize, MonitorDown, MonitorSmartphone, RefreshCw, Share, Smartphone, SquarePlus, X } from 'lucide-react'
 import { useState } from 'react'
+import { askInstall, isAndroid, isInstalled, isIOS, useCanInstall, useJustInstalled } from '../../lib/install'
 import SlidingPill from '../ui/SlidingPill'
 
 /** Arquivo em public/. Ao gerar um APK novo (android/README.md), troque o arquivo e estes dados. */
-const APK = { href: '/vida-financeira.apk', fileName: 'Vida-Financeira.apk', version: '1.0.1', size: '4 MB' }
+const APK = { href: '/vida-financeira.apk', fileName: 'Vida-Financeira.apk', version: '1.0.2', size: '4 MB' }
 
-const isIOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
-const isInstalled = () => window.matchMedia?.('(display-mode: standalone)').matches || navigator.standalone === true
+const SYSTEMS = [
+  { value: 'android', label: 'Android' },
+  { value: 'ios', label: 'iPhone' },
+  { value: 'pc', label: 'PC' },
+]
 
 const BENEFITS = [
-  { icon: Maximize, title: 'Tela cheia', text: 'Abre pelo ícone na tela inicial, sem a barra do navegador.' },
-  { icon: CloudOff, title: 'Funciona sem internet', text: 'O que você mudar fica guardado no celular e vai para a sua conta quando a conexão voltar.' },
-  { icon: Bell, title: 'Avisos no celular', text: 'Receba lembretes de contas, compromissos e check-ins. Ative na aba Alertas.' },
+  { icon: Maximize, title: 'Tela cheia', text: 'Abre pelo próprio ícone, sem a barra do navegador.' },
+  { icon: CloudOff, title: 'Funciona sem internet', text: 'O que você mudar fica guardado no aparelho e vai para a sua conta quando a conexão voltar.' },
+  { icon: Bell, title: 'Avisos', text: 'Receba lembretes de contas, compromissos e check-ins. Ative na aba Alertas.' },
   { icon: RefreshCw, title: 'Mesma conta', text: 'Os dados são os mesmos do site, e as novidades do site chegam sozinhas no app.' },
 ]
 
 const DEVICES = [
   { name: 'Android', ok: true, status: 'Funciona', text: 'Use o arquivo do app (APK). Precisa do Android 7 ou mais novo e do Chrome instalado.' },
   { name: 'iPhone e iPad', ok: false, status: 'APK não funciona', text: 'A Apple não aceita arquivos APK. Dá para colocar o site na Tela de Início e usar como app.' },
-  { name: 'Computador', ok: null, status: 'Use o site', text: 'O APK é só para celular. No computador, continue usando o site no navegador.' },
+  { name: 'Computador', ok: true, status: 'Funciona', text: 'Instale pelo Chrome ou pelo Edge, com um botão nesta página. Não usa o APK.' },
 ]
 
 const ANDROID_STEPS = [
@@ -46,6 +50,42 @@ const IOS_STEPS = [
   ['Entre com internet', 'Abra pelo ícone novo e entre na sua conta. Os avisos precisam do iOS 16.4 ou mais novo.'],
 ]
 
+const PC_STEPS = [
+  ['Abra este site no Chrome ou no Edge', 'O Edge já vem no Windows. O Firefox não instala sites como app.'],
+  ['Clique em Instalar no PC', 'O navegador mostra uma janela pequena. Confirme em Instalar.'],
+  ['Abra pelo ícone novo', 'O app abre em uma janela própria. O navegador pode perguntar se você quer o ícone na área de trabalho ou na barra de tarefas.'],
+  ['Entre na sua conta', 'Se você já entrou no site por esse navegador, o app abre com a sua conta.'],
+]
+
+/** Botão de instalar no computador. O navegador só oferece a instalação a quem ainda não instalou. */
+function PcInstall() {
+  const canInstall = useCanInstall()
+  const justInstalled = useJustInstalled()
+
+  if (justInstalled) {
+    return (
+      <p role="status" className="flex items-start gap-2 text-base">
+        <CircleCheck size={20} className="mt-0.5 shrink-0 text-gain" aria-hidden="true" />
+        App instalado. Procure por Vida Financeira no menu Iniciar.
+      </p>
+    )
+  }
+  if (isAndroid() || isIOS()) return <p className="text-base text-ink/75">Abra esta página no computador para instalar.</p>
+  return (
+    <div className="space-y-2">
+      <button type="button" className="btn-primary w-full sm:w-auto" disabled={!canInstall} onClick={askInstall}>
+        <MonitorDown size={18} aria-hidden="true" />
+        Instalar no PC
+      </button>
+      <p className="text-sm text-muted">
+        {canInstall
+          ? 'Windows, Mac e Linux · sem arquivo para baixar'
+          : 'O botão fica desligado quando o app já está instalado ou o navegador não instala sites. Você também pode usar o menu do Chrome ou do Edge e escolher instalar este site como app.'}
+      </p>
+    </div>
+  )
+}
+
 /** Passos numerados da instalação. */
 function Steps({ items }) {
   return (
@@ -67,7 +107,7 @@ function Steps({ items }) {
 
 /** Aba do app: primeiro o que é e onde funciona; só depois como instalar e o botão de baixar. */
 export default function GetAppWidget() {
-  const [system, setSystem] = useState(() => (isIOS() ? 'ios' : 'android'))
+  const [system, setSystem] = useState(() => (isIOS() ? 'ios' : isAndroid() ? 'android' : 'pc'))
   const [installed] = useState(isInstalled)
 
   return (
@@ -86,7 +126,7 @@ export default function GetAppWidget() {
           </span>
           O que é o app
         </h2>
-        <p className="text-base text-ink/75">É o Vida Financeira instalado no celular. É grátis e você entra com a mesma conta do site.</p>
+        <p className="text-base text-ink/75">É o Vida Financeira instalado no celular ou no computador. É grátis e você entra com a mesma conta do site.</p>
         <ul className="space-y-4">
           {BENEFITS.map(({ icon: Icon, title, text }) => (
             <li key={title} className="flex gap-3">
@@ -131,17 +171,16 @@ export default function GetAppWidget() {
           </span>
           Como instalar
         </h2>
-        <div className="segmented grid w-full grid-cols-2 sm:max-w-sm" role="group" aria-label="Qual é o seu celular">
+        <div className="segmented grid w-full grid-cols-3 sm:max-w-md" role="group" aria-label="Qual é o seu aparelho">
           <SlidingPill />
-          <button type="button" aria-pressed={system === 'android'} onClick={() => setSystem('android')}>
-            Android
-          </button>
-          <button type="button" aria-pressed={system === 'ios'} onClick={() => setSystem('ios')}>
-            iPhone
-          </button>
+          {SYSTEMS.map(({ value, label }) => (
+            <button key={value} type="button" aria-pressed={system === value} onClick={() => setSystem(value)}>
+              {label}
+            </button>
+          ))}
         </div>
 
-        {system === 'android' ? (
+        {system === 'android' && (
           <>
             <Steps items={ANDROID_STEPS} />
             <p className="flex items-start gap-2 rounded-2xl bg-ink/[.06] p-3 text-sm text-ink/75">
@@ -158,13 +197,20 @@ export default function GetAppWidget() {
               </p>
             </div>
           </>
-        ) : (
+        )}
+        {system === 'ios' && (
           <>
             <Steps items={IOS_STEPS} />
             <p className="flex items-start gap-2 rounded-2xl bg-ink/[.06] p-3 text-sm text-ink/75">
               <Info size={18} className="mt-0.5 shrink-0" aria-hidden="true" />
               No iPhone não há arquivo para baixar: o ícone na Tela de Início abre o próprio site em tela cheia.
             </p>
+          </>
+        )}
+        {system === 'pc' && (
+          <>
+            <Steps items={PC_STEPS} />
+            <PcInstall />
           </>
         )}
       </section>

@@ -1,8 +1,8 @@
 import { createClient } from '@supabase/supabase-js'
-import { sendNotification, setVapidDetails } from 'web-push'
 import { DEFAULT_ALERT_SETTINGS } from '../src/constants.js'
-import { buildAlerts, deliveryKey, isSnoozed } from '../src/utils/alerts.js'
+import { buildAlerts, deliveryKey, isSnoozed, MAX_SEPARATE } from '../src/utils/alerts.js'
 import { mergeWith, sanitizeAlerts } from '../src/utils/sanitize.js'
+import { deliver, setupPush } from './_push.js'
 
 /**
  * Chamado de tempos em tempos pelo agendador do Supabase (pg_cron).
@@ -23,31 +23,10 @@ function nowInTimezone(now, timezone) {
 
 /** `area` diz qual página abrir ao tocar na notificação. */
 function buildPayloads(alerts) {
-  if (alerts.length > 3) {
+  if (alerts.length > MAX_SEPARATE) {
     return [{ title: `Você tem ${alerts.length} novos avisos`, body: alerts.slice(0, 3).map((a) => a.title).join(' · '), tag: 'resumo', area: 'alertas' }]
   }
   return alerts.map((a) => ({ title: a.title, body: a.body, tag: a.id, area: a.section }))
-}
-
-/** Envia para todos os aparelhos. Aparelhos que cancelaram são removidos. */
-async function deliver(db, subscriptions, payloads) {
-  let delivered = 0
-  for (const sub of subscriptions) {
-    const target = { endpoint: sub.endpoint, keys: { p256dh: sub.p256dh, auth: sub.auth } }
-    for (const payload of payloads) {
-      try {
-        await sendNotification(target, JSON.stringify(payload))
-        delivered++
-      } catch (error) {
-        if (error.statusCode === 404 || error.statusCode === 410) {
-          await db.from('push_subscriptions').delete().eq('endpoint', sub.endpoint)
-          break
-        }
-        console.error('Falha ao enviar notificação', error.statusCode ?? error.message)
-      }
-    }
-  }
-  return delivered
 }
 
 async function processUser(db, userId, subscriptions, rows, now) {
@@ -92,16 +71,15 @@ async function processUser(db, userId, subscriptions, rows, now) {
 }
 
 export default async function handler(req, res) {
-  const { CRON_SECRET, VITE_SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, VITE_VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY, VAPID_SUBJECT } = process.env
+  const { CRON_SECRET, VITE_SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY } = process.env
 
   if (!CRON_SECRET || req.headers.authorization !== `Bearer ${CRON_SECRET}`) {
     return res.status(401).json({ error: 'Não autorizado' })
   }
-  if (!VITE_SUPABASE_URL || !SUPABASE_SERVICE_ROLE_KEY || !VITE_VAPID_PUBLIC_KEY || !VAPID_PRIVATE_KEY || !VAPID_SUBJECT) {
+  if (!VITE_SUPABASE_URL || !SUPABASE_SERVICE_ROLE_KEY || !setupPush()) {
     return res.status(503).json({ error: 'Variáveis de ambiente incompletas' })
   }
 
-  setVapidDetails(VAPID_SUBJECT, VITE_VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY)
   const db = createClient(VITE_SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, { auth: { persistSession: false } })
 
   const { data: subscriptions, error } = await db.from('push_subscriptions').select('*')
@@ -132,5 +110,6 @@ export default async function handler(req, res) {
     }
   }
 
+  console.log(`Avisos: ${byUser.size} pessoa(s), ${subscriptions.length} aparelho(s), ${delivered} entregue(s), ${failures} falha(s)`)
   return res.status(200).json({ users: byUser.size, delivered, failures })
 }

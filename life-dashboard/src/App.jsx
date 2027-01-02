@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react'
 import { NAV_ITEMS } from './constants'
 import AccountWidget from './components/account/AccountWidget'
 import AgendaWidget, { UpcomingAppointments } from './components/agenda/AgendaWidget'
+import EnableAlerts from './components/alerts/EnableAlerts'
 import AlertsWidget, { AlertList } from './components/alerts/AlertsWidget'
 import GetAppWidget from './components/app/GetAppWidget'
 import AuthScreen, { LoadingScreen } from './components/auth/AuthScreen'
@@ -35,6 +36,7 @@ function TodayPage({ alerts }) {
   return (
     <div className="space-y-5 sm:space-y-6">
       <Hero />
+      <EnableAlerts />
       <Highlights />
       {alerts.length > 0 && (
         <div className="space-y-2">
@@ -150,7 +152,7 @@ function Dashboard() {
       </main>
 
       <TabBar page={page} alertCount={alerts.length} />
-      <InstallPrompt />
+      {page !== 'aplicativo' && <InstallPrompt />}
     </>
   )
 }

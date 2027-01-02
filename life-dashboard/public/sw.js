@@ -53,13 +53,23 @@ const cleanArea = (area) => (typeof area === 'string' && /^[a-z]{1,20}$/.test(ar
 self.addEventListener('push', (event) => {
   const { title, body, tag, area } = event.data.json()
   event.waitUntil(
-    self.registration.showNotification(title, {
-      body,
-      tag,
-      icon: '/icon-192.png',
-      badge: '/icon-192.png',
-      data: { area: cleanArea(area) },
-    }),
+    (async () => {
+      // O app aberto já mostrou este mesmo aviso? Então só atualiza, sem tocar duas vezes.
+      // Testes e resumos sempre tocam.
+      const shown = tag ? await self.registration.getNotifications({ tag }) : []
+      const loud = shown.length === 0 || tag === 'resumo' || tag.startsWith('teste')
+      await self.registration.showNotification(title, {
+        body,
+        tag,
+        icon: '/icon-192.png',
+        badge: '/icon-192.png',
+        renotify: Boolean(tag) && loud,
+        silent: !loud,
+        ...(loud ? { vibrate: [200, 100, 200] } : {}),
+        timestamp: Date.now(),
+        data: { area: cleanArea(area) },
+      })
+    })(),
   )
 })
 

@@ -4,6 +4,7 @@ import { LazyMotion, MotionConfig, domMax } from 'motion/react'
 import '@fontsource-variable/figtree' // fonte hospedada no próprio site (sem Google Fonts)
 import App from './App.jsx'
 import { initAuth } from './lib/cloudSync'
+import { watchInstall } from './lib/install'
 import './index.css'
 
 // Necessário para mostrar notificações (principalmente no celular).
@@ -11,6 +12,7 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').cat
 // Instalado como app: pede ao navegador para não apagar os dados daqui quando faltar espaço.
 if (window.matchMedia('(display-mode: standalone)').matches) navigator.storage?.persist?.().catch(() => {})
 
+watchInstall()
 initAuth()
 
 // Ponto de entrada.

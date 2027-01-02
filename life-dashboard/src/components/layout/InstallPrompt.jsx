@@ -2,15 +2,11 @@ import { AnimatePresence, m } from 'motion/react'
 import { Download, Share, SquarePlus, X } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
+import { askInstall, isInstalled, isIOS, useCanInstall } from '../../lib/install'
 
 // Preferência deste aparelho: fica fora das chaves `life-dashboard:` para não ir para a nuvem.
 const HIDDEN_KEY = 'vida-financeira:instalar-oculto'
 const HIDE_FOR = 30 * 86_400_000
-
-const isInstalled = () => window.matchMedia?.('(display-mode: standalone)').matches || navigator.standalone === true
-
-/** iPhone e iPad (o iPad novo se apresenta como Mac com tela de toque). */
-const isIOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
 
 function wasHidden() {
   try {
@@ -35,40 +31,25 @@ function hide() {
  * Some depois de instalado, e por 30 dias quando a pessoa fecha.
  */
 export default function InstallPrompt() {
-  const [mode, setMode] = useState(null) // null | 'prompt' | 'ios'
-  const [event, setEvent] = useState(null)
+  const canInstall = useCanInstall()
+  const [hidden, setHidden] = useState(() => isInstalled() || wasHidden())
+  const [ios, setIos] = useState(false)
+  const mode = hidden ? null : canInstall ? 'prompt' : ios ? 'ios' : null
 
   useEffect(() => {
-    if (isInstalled() || wasHidden()) return undefined
-    const onPrompt = (e) => {
-      e.preventDefault()
-      setEvent(e)
-      setMode('prompt')
-    }
-    const onInstalled = () => setMode(null)
-    window.addEventListener('beforeinstallprompt', onPrompt)
-    window.addEventListener('appinstalled', onInstalled)
+    if (!isIOS()) return undefined
     // Espera um pouco no iPhone para não aparecer junto com a tela carregando.
-    const timer = isIOS() ? setTimeout(() => setMode('ios'), 2500) : undefined
-    return () => {
-      window.removeEventListener('beforeinstallprompt', onPrompt)
-      window.removeEventListener('appinstalled', onInstalled)
-      clearTimeout(timer)
-    }
+    const timer = setTimeout(() => setIos(true), 2500)
+    return () => clearTimeout(timer)
   }, [])
 
   const close = () => {
     hide()
-    setMode(null)
+    setHidden(true)
   }
 
   const install = async () => {
-    if (!event) return
-    event.prompt()
-    const { outcome } = await event.userChoice
-    setEvent(null)
-    if (outcome === 'accepted') setMode(null)
-    else close()
+    if (!(await askInstall())) close()
   }
 
   return createPortal(

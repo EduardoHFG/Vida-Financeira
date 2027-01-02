@@ -8,8 +8,8 @@ import { useFinanceStore } from '../store/useFinanceStore'
 import { usePayableStore } from '../store/usePayableStore'
 import { useReceivableStore } from '../store/useReceivableStore'
 import { useTaskStore } from '../store/useTaskStore'
-import { buildAlerts, deliveryKey, isSnoozed } from '../utils/alerts'
-import { showNotification } from '../utils/notify'
+import { buildAlerts, deliveryKey, isSnoozed, MAX_SEPARATE } from '../utils/alerts'
+import { showNotification, useNotificationPermission } from '../utils/notify'
 
 /**
  * Calcula os avisos ativos, reavalia a cada 30 segundos e
@@ -26,6 +26,7 @@ export function useAlerts() {
   const payments = useCardStore((s) => s.payments)
   const budgetLimits = useBudgetStore((s) => s.limits)
   const settings = useAlertStore()
+  const permission = useNotificationPermission()
   const [now, setNow] = useState(() => new Date())
 
   useEffect(() => {
@@ -69,14 +70,15 @@ export function useAlerts() {
   }, [alerts, settings.snoozed])
 
   useEffect(() => {
-    if (!settings.browser) return
+    // Sem a permissão do aparelho nada aparece: não marca como avisado, para avisar quando ela for ligada.
+    if (!settings.browser || permission !== 'granted') return
     const fresh = alerts.filter((a) => !settings.notified[deliveryKey(a, settings.snoozed)])
     if (!fresh.length) return
     settings.markNotified(fresh.map((a) => deliveryKey(a, settings.snoozed)))
     playAlertSound()
 
     // Muitos avisos de uma vez viram uma notificação só. Tocar na notificação abre a página do aviso.
-    if (fresh.length > 3) {
+    if (fresh.length > MAX_SEPARATE) {
       showNotification(`Você tem ${fresh.length} novos avisos`, {
         body: fresh.slice(0, 3).map((a) => a.title).join(' · '),
         tag: 'resumo',
@@ -85,7 +87,7 @@ export function useAlerts() {
     } else {
       fresh.forEach((a) => showNotification(a.title, { body: a.body, tag: a.id, data: { area: a.section } }))
     }
-  }, [alerts, settings])
+  }, [alerts, settings, permission])
 
   return alerts
 }

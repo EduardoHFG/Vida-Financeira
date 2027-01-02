@@ -84,8 +84,8 @@ export default function AppHeader({ page, alertCount }) {
             {...linkTo('aplicativo')}
             className={`icon-btn hidden lg:grid ${page === 'aplicativo' ? 'bg-ink/10 text-ink' : ''}`}
             aria-current={page === 'aplicativo' ? 'page' : undefined}
-            aria-label="App para celular"
-            title="App para celular"
+            aria-label="Baixar o app"
+            title="Baixar o app"
           >
             <Smartphone size={22} strokeWidth={1.75} aria-hidden="true" />
           </a>

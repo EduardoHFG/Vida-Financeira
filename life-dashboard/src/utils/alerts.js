@@ -34,6 +34,19 @@ function startsInText(left) {
   return `Começa em ${h} h${m ? ` ${m} min` : ''}`
 }
 
+/** Até esta quantidade, cada aviso novo vira a própria notificação; acima disso, um resumo só. */
+export const MAX_SEPARATE = 6
+
+/** Um exemplo de cada tipo, para o teste das notificações. `rule` é a regra em DEFAULT_ALERT_SETTINGS. */
+export const TEST_ALERTS = [
+  { rule: 'checkin', area: 'tasks', title: 'Teste: check-ins', body: 'Assim chega o aviso de check-ins pendentes.' },
+  { rule: 'agenda', area: 'agenda', title: 'Teste: agenda', body: 'Assim chega o lembrete de um compromisso.' },
+  { rule: 'payables', area: 'payables', title: 'Teste: conta a pagar', body: 'Assim chega o aviso de vencimento.' },
+  { rule: 'receivables', area: 'receivables', title: 'Teste: valor a receber', body: 'Assim chega o aviso de recebimento.' },
+  { rule: 'cards', area: 'cards', title: 'Teste: fatura do cartão', body: 'Assim chega o aviso da fatura.' },
+  { rule: 'budgets', area: 'budgets', title: 'Teste: limite de gastos', body: 'Assim chega o aviso de limite perto do fim.' },
+]
+
 /** Aviso adiado que ainda não chegou a hora de voltar. `nowMs` é o relógio real (Date.now()). */
 export const isSnoozed = (alert, snoozed = {}, nowMs = Date.now()) => (snoozed[alert.id] ?? 0) > nowMs
 

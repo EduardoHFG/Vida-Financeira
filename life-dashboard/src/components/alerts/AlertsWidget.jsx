@@ -2,13 +2,14 @@ import { AlarmClock, Bell, BellRing, CalendarDays, CreditCard, Gauge, Inbox, Lis
 import { AnimatePresence, m } from 'motion/react'
 import { useState } from 'react'
 import { ALERT_MINUTES, ALERT_OFFSETS } from '../../constants'
-import { pushAvailable, subscribePush, unsubscribePush } from '../../lib/push'
+import { enableNotifications, pushAvailable, testAllAlerts, unsubscribePush } from '../../lib/push'
 import { playAlertSound, playMoneySound, playTabSound, setSoundEnabled, useSoundEnabled } from '../../lib/sounds'
 import { useAlertStore } from '../../store/useAlertStore'
 import { useAuthStore } from '../../store/useAuthStore'
 import { toast } from '../../store/useToastStore'
 import { foldMotion } from '../ui/motion'
-import { notificationsSupported, requestNotificationPermission, showNotification } from '../../utils/notify'
+import { TEST_ALERTS } from '../../utils/alerts'
+import { notificationsSupported, showNotification, useNotificationPermission } from '../../utils/notify'
 
 const SEVERITY = {
   danger: 'border-data-out/40 bg-data-out/10',
@@ -226,12 +227,15 @@ function SoundSettings() {
 
 /** Avisos ativos e preferências: o que avisar e quando. */
 export default function AlertsWidget({ alerts, onOpen }) {
-  const browser = useAlertStore((s) => s.browser)
+  const permission = useNotificationPermission()
+  // Ligado de verdade: a escolha da pessoa E a permissão do aparelho.
+  const browser = useAlertStore((s) => s.browser) && permission === 'granted'
   const setBrowser = useAlertStore((s) => s.setBrowser)
   const restoreAll = useAlertStore((s) => s.restoreAll)
   const hasDismissed = useAlertStore((s) => Object.keys(s.dismissed).length > 0 || Object.values(s.snoozed).some((until) => until > Date.now()))
   const user = useAuthStore((s) => s.user)
   const [message, setMessage] = useState('')
+  const [testing, setTesting] = useState(false)
   const closedSite = Boolean(user) && pushAvailable()
 
   const disableBrowser = () => {
@@ -239,17 +243,25 @@ export default function AlertsWidget({ alerts, onOpen }) {
     unsubscribePush().catch(() => {})
   }
 
-  const enableBrowser = async () => {
-    const permission = await requestNotificationPermission()
-    if (permission === 'granted') {
-      setBrowser(true)
-      setMessage('')
-      showNotification('Notificações ativadas', { body: 'Os avisos que você escolheu vão aparecer aqui.' })
-      if (user) {
-        subscribePush(user.id).catch(() => setMessage('As notificações com o site fechado não puderam ser ativadas neste aparelho.'))
-      }
-    } else {
-      setMessage('O navegador não permitiu. Libere as notificações deste site nas configurações do navegador.')
+  const enableBrowser = async () => setMessage(await enableNotifications(user?.id))
+
+  /** Teste completo: o servidor espera 10 segundos e manda um exemplo de cada tipo ligado. */
+  const testAll = async () => {
+    setMessage('')
+    setTesting(true)
+    try {
+      const settings = useAlertStore.getState()
+      const { delivered } = await testAllAlerts(
+        user.id,
+        TEST_ALERTS.map((t) => t.rule).filter((rule) => settings[rule].enabled),
+        () => toast('Feche o app agora. Os avisos chegam em 10 segundos', { duration: 8000 }),
+      )
+      if (delivered === 0) setMessage('O servidor não conseguiu entregar. Desative e ative as notificações e tente de novo.')
+      else toast('Teste enviado')
+    } catch (error) {
+      setMessage(error.message)
+    } finally {
+      setTesting(false)
     }
   }
 
@@ -279,7 +291,7 @@ export default function AlertsWidget({ alerts, onOpen }) {
 
         <div className="stat space-y-2">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <p className="text-base font-semibold">Notificações do navegador</p>
+            <p className="text-base font-semibold">Notificações neste aparelho</p>
             {!notificationsSupported() ? (
               <span className="text-sm text-muted">Não disponível neste navegador</span>
             ) : browser ? (
@@ -294,7 +306,7 @@ export default function AlertsWidget({ alerts, onOpen }) {
           </div>
           <p className="text-sm text-ink/75">
             {closedSite
-              ? 'Chegam neste aparelho mesmo com o site fechado. Os avisos são verificados a cada 10 minutos.'
+              ? 'Chegam com som mesmo com o app fechado. Os avisos são verificados a cada 10 minutos.'
               : 'Funcionam com o site aberto, mesmo em outra aba. Entre na sua conta para receber também com o site fechado.'}{' '}
             Tocar na notificação abre a página do aviso.
           </p>
@@ -302,15 +314,30 @@ export default function AlertsWidget({ alerts, onOpen }) {
             <button
               type="button"
               className="btn-ghost -ml-2"
-              onClick={() => {
-                playAlertSound()
-                showNotification('Teste do Vida Financeira', { body: 'Se você está vendo isto, as notificações funcionam neste aparelho.', tag: 'teste', data: { area: 'alertas' } })
-                toast('Notificação de teste enviada')
-              }}
+              disabled={testing}
+              onClick={
+                closedSite
+                  ? testAll
+                  : () => {
+                      playAlertSound()
+                      showNotification('Teste do Vida Financeira', { body: 'Se você está vendo isto, as notificações funcionam neste aparelho.', tag: 'teste', data: { area: 'alertas' } })
+                      toast('Notificação de teste enviada')
+                    }
+              }
             >
               <BellRing size={18} aria-hidden="true" />
-              Enviar notificação de teste
+              {testing ? 'Enviando o teste…' : closedSite ? 'Testar todos os avisos' : 'Enviar notificação de teste'}
             </button>
+          )}
+          {browser && closedSite && (
+            <details className="text-sm text-ink/75">
+              <summary className="min-h-11 cursor-pointer py-3 font-medium text-ink">O aviso não chegou ou não tocou?</summary>
+              <ul className="list-disc space-y-1.5 pl-5">
+                <li>Veja se o celular não está no silencioso ou no modo Não perturbe.</li>
+                <li>Nas configurações do celular, abra Notificações, procure Vida Financeira e deixe ligados o som e a exibição na tela.</li>
+                <li>Em Bateria, deixe o Chrome e o Vida Financeira sem restrições. Em Xiaomi, Redmi e POCO, ligue também o Início automático dos dois.</li>
+              </ul>
+            </details>
           )}
           {message && (
             <p className="field-error" role="alert">
